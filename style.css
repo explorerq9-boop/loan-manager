@@ -1434,35 +1434,34 @@ h1, h2, h3, h4, h5, h6 {
     }
 
     .calendar-header-days {
-        font-size: 0.7rem;
+        font-size: 0.75rem;
         padding: 0.5rem 0;
-        grid-template-columns: repeat(7, 1fr);
+        grid-template-columns: repeat(7, 75px); /* strictly equal columns */
     }
 
-    /* Calendar panel no longer scrollable, fits screen */
+    /* Horizontally scrollable calendar */
     .calendar-panel {
-        overflow-x: hidden;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
     }
 
     .calendar-panel > * {
-        min-width: 0; 
+        min-width: calc(7 * 75px); /* 525px total width */
     }
 
     .calendar-grid {
-        grid-template-columns: repeat(7, 1fr);
-        grid-auto-rows: minmax(70px, auto); /* slightly less tall cells */
+        grid-template-columns: repeat(7, 75px);
+        grid-auto-rows: minmax(75px, auto);
     }
 
     .calendar-cell {
-        min-height: 65px;
-        padding: 4px 2px; 
-        display: flex;
-        flex-direction: column;
-        align-items: center;
+        min-height: 75px;
+        padding: 4px;
+        display: block;
     }
 
     .date-number {
-        font-size: 0.9rem;
+        font-size: 0.85rem;
         width: 24px;
         height: 24px;
         font-weight: 700;
@@ -1471,26 +1470,28 @@ h1, h2, h3, h4, h5, h6 {
 
     .events-container {
         width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 3px;
+        display: block;
     }
 
     .calendar-event {
-        font-size: 0 !important; /* Hide text completely */
-        color: transparent;
-        height: 4px;
-        width: 24px; /* match date-number width */
-        padding: 0;
-        margin: 0;
-        border: none !important;
+        font-size: 0.65rem !important; /* Restore text */
+        color: var(--text-primary) !important;
+        height: auto;
+        width: auto;
+        padding: 1px 3px;
+        margin-bottom: 2px;
+        border-left-width: 3px !important;
         border-radius: 2px;
-        background-color: currentColor; /* Use the text color from app.js as background */
+        background-color: rgba(0,0,0,0.04);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 100%;
     }
     
-    .calendar-event.income {
-        color: var(--success-color); /* Provide a color for income since it relies on CSS class */
+    [data-theme="elder"] .calendar-event {
+        font-size: 0.72rem !important;
+        background-color: rgba(26,86,219,0.06);
     }
 
     /* ---- Tables (horizontal scroll) ---- */
