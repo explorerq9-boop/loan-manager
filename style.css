@@ -1476,24 +1476,23 @@ h1, h2, h3, h4, h5, h6 {
 
     .calendar-event {
         font-size: 0.55rem !important;
-        letter-spacing: -0.3px;
+        letter-spacing: -0.4px;
         color: var(--text-primary) !important;
         height: auto;
-        width: 100%; /* Take full width of cell */
+        width: 100%; 
         padding: 1px;
         margin-bottom: 2px;
         border-left-width: 2px !important;
         border-radius: 2px;
         background-color: rgba(0,0,0,0.04);
         
-        /* MAGIC: Wrap text instead of truncating so they see the full number */
-        white-space: normal; 
-        word-wrap: break-word;
-        word-break: break-all;
-        line-height: 1.1;
+        /* Force single line, no wrapping */
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: clip; /* clip instead of ellipsis to save space */
         
         max-width: 100%;
-        text-align: center;
+        text-align: left; /* left align so digits are visible from start */
     }
     
     [data-theme="elder"] .calendar-event {

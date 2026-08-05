@@ -1,5 +1,5 @@
 // LoanManager Service Worker - v3.0
-const CACHE_NAME = 'loan-manager-v20';
+const CACHE_NAME = 'loan-manager-v21';
 const ASSETS = [
   './',
   './index.html',
