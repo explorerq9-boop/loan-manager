@@ -19,6 +19,8 @@
     <link rel="stylesheet" href="style.css">
     <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS for Excel export -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
     <div class="app-container">
@@ -39,10 +41,11 @@
                 <button id="add-income-btn" class="btn-primary btn-income"><i class="fa-solid fa-plus"></i> 记一笔新收入</button>
                 <button id="add-expense-btn" class="btn-primary btn-expense"><i class="fa-solid fa-plus"></i> 记一笔新支出</button>
                 
-                <div style="border-top: 1px solid var(--glass-border); padding-top: 15px; display: flex; gap: 8px;">
+                <div style="border-top: 1px solid var(--glass-border); padding-top: 15px; display: flex; gap: 8px; flex-wrap: wrap;">
                     <button id="export-btn" class="btn-secondary btn-small" style="flex: 1;"><i class="fa-solid fa-download"></i> 备份</button>
                     <button id="import-btn" class="btn-secondary btn-small" style="flex: 1;"><i class="fa-solid fa-upload"></i> 恢复</button>
                     <input type="file" id="import-file" style="display: none;" accept=".json">
+                    <button id="excel-export-btn" class="btn-secondary btn-small" style="flex: 1; color: #10b981; border-color: #10b981;"><i class="fa-solid fa-file-excel"></i> Excel</button>
                 </div>
 
                 <div style="margin-top: 15px; text-align: center;">
@@ -87,9 +90,10 @@
                     <button onclick="openModal('loan-modal');document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-loan"><i class="fa-solid fa-plus"></i> 记一笔新贷款</button>
                     <button onclick="openModal('income-modal');document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-income"><i class="fa-solid fa-plus"></i> 记一笔新收入</button>
                     <button onclick="openModal('expense-modal');document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-expense"><i class="fa-solid fa-plus"></i> 记一笔新支出</button>
-                    <div style="border-top:1px solid var(--glass-border);padding-top:10px;display:flex;gap:8px;">
+                    <div style="border-top:1px solid var(--glass-border);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
                         <button id="export-btn-mob" class="btn-secondary btn-small" style="flex:1"><i class="fa-solid fa-download"></i> 备份</button>
                         <button id="import-btn-mob" class="btn-secondary btn-small" style="flex:1"><i class="fa-solid fa-upload"></i> 恢复</button>
+                        <button id="excel-export-btn-mob" class="btn-secondary btn-small" style="flex:1;color:#10b981;border-color:#10b981;"><i class="fa-solid fa-file-excel"></i> Excel</button>
                     </div>
                     <select id="theme-selector-mob" style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--text-secondary);font-family:'Inter',sans-serif;font-size:0.9rem;">
                         <option value="dark">🌙 暗夜黑</option>
@@ -203,6 +207,36 @@
                         <div class="stat-info">
                             <h3>当前剩余待还本金</h3>
                             <p class="stat-value" id="stat-loans-total-remaining">¥0.00</p>
+                        </div>
+                    </div>
+                </div>
+                <!-- 月供汇总面板 -->
+                <div class="glass-panel" id="monthly-payment-panel" style="margin-bottom: 1.5rem; padding: 1.25rem 1.5rem;">
+                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+                        <h3 style="font-size:1rem; font-weight:700; display:flex; align-items:center; gap:0.5rem;">
+                            <i class="fa-solid fa-calendar-check" style="color:var(--primary-color);"></i>
+                            <span id="monthly-panel-title">本月月供明细</span>
+                        </h3>
+                        <div style="display:flex; gap:0.5rem; align-items:center; flex-wrap:wrap;">
+                            <button id="mp-prev-month" class="icon-btn" title="上个月"><i class="fa-solid fa-chevron-left"></i></button>
+                            <span id="mp-month-label" style="font-size:0.9rem; font-weight:600; color:var(--text-secondary); min-width:80px; text-align:center;"></span>
+                            <button id="mp-next-month" class="icon-btn" title="下个月"><i class="fa-solid fa-chevron-right"></i></button>
+                            <button id="excel-export-btn2" class="btn-secondary btn-small" style="color:#10b981;border-color:#10b981;"><i class="fa-solid fa-file-excel"></i> 导出Excel</button>
+                        </div>
+                    </div>
+                    <div id="monthly-payment-list" style="display:flex; flex-direction:column; gap:0.5rem;"></div>
+                    <div style="display:flex; gap:1rem; margin-top:1rem; padding-top:0.75rem; border-top:1px solid var(--glass-border); flex-wrap:wrap;">
+                        <div style="flex:1; min-width:120px;">
+                            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">月供合计</div>
+                            <div id="mp-total" style="font-size:1.2rem; font-weight:800; color:var(--primary-color);">¥0.00</div>
+                        </div>
+                        <div style="flex:1; min-width:120px;">
+                            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">含本金还款</div>
+                            <div id="mp-principal-total" style="font-size:1.2rem; font-weight:800; color:var(--danger-color);">¥0.00</div>
+                        </div>
+                        <div style="flex:1; min-width:120px;">
+                            <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">总计（息+本）</div>
+                            <div id="mp-grand-total" style="font-size:1.2rem; font-weight:800; color:var(--warning-color);">¥0.00</div>
                         </div>
                     </div>
                 </div>

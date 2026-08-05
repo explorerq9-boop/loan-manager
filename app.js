@@ -270,6 +270,29 @@ function setupEventListeners() {
         renderDashboard();
     });
 
+    // Monthly Payment Panel Navigation
+    const mpPrev = document.getElementById('mp-prev-month');
+    const mpNext = document.getElementById('mp-next-month');
+    if (mpPrev) mpPrev.addEventListener('click', () => {
+        mpMonth--;
+        if (mpMonth < 0) { mpMonth = 11; mpYear--; }
+        renderMonthlyPaymentPanel();
+    });
+    if (mpNext) mpNext.addEventListener('click', () => {
+        mpMonth++;
+        if (mpMonth > 11) { mpMonth = 0; mpYear++; }
+        renderMonthlyPaymentPanel();
+    });
+
+    // Excel Export buttons
+    const excelBtn = document.getElementById('excel-export-btn');
+    const excelBtn2 = document.getElementById('excel-export-btn2');
+    if (excelBtn) excelBtn.addEventListener('click', exportToExcel);
+    if (excelBtn2) excelBtn2.addEventListener('click', exportToExcel);
+    // Also in mobile more menu
+    const excelBtnMob = document.getElementById('excel-export-btn-mob');
+    if (excelBtnMob) excelBtnMob.addEventListener('click', exportToExcel);
+
     const addLoanBtn = document.getElementById('add-loan-btn');
     const addIncomeBtn = document.getElementById('add-income-btn');
     if (addLoanBtn) {
@@ -353,6 +376,166 @@ function openModal(id) {
 
 function closeModal(id) {
     document.getElementById(id).classList.remove('active');
+}
+
+// =============================================
+// Monthly Payment Panel
+// =============================================
+let mpYear = currentYear;
+let mpMonth = currentMonth;
+
+function renderMonthlyPaymentPanel() {
+    const listEl = document.getElementById('monthly-payment-list');
+    const labelEl = document.getElementById('mp-month-label');
+    const totalEl = document.getElementById('mp-total');
+    const principalTotalEl = document.getElementById('mp-principal-total');
+    const grandTotalEl = document.getElementById('mp-grand-total');
+    if (!listEl) return;
+
+    const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    if (labelEl) labelEl.textContent = `${mpYear}年${monthNames[mpMonth]}`;
+
+    const events = getEventsForMonth(mpYear, mpMonth);
+    // Get only loan repayment events (interest + principal, not income/expense)
+    const loanEvents = events.filter(e => e.type === 'interest' || e.type === 'principal');
+
+    let totalInterest = 0;
+    let totalPrincipal = 0;
+
+    listEl.innerHTML = '';
+    if (loanEvents.length === 0) {
+        listEl.innerHTML = '<div style="color:var(--text-muted);font-size:0.9rem;padding:0.5rem 0;">本月无还款项目</div>';
+    } else {
+        // Sort: by day, then by category
+        loanEvents.sort((a, b) => (a.day || 0) - (b.day || 0));
+
+        loanEvents.forEach(e => {
+            const loan = loans.find(l => l.id === e.loanId);
+            const catColor = getCategoryColor(loan ? (loan.category || 'A') : 'A');
+            const isPrincipal = e.type === 'principal';
+            if (isPrincipal) {
+                totalPrincipal += e.amount;
+            } else {
+                totalInterest += e.amount;
+            }
+
+            const row = document.createElement('div');
+            row.style.cssText = `
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                padding: 0.5rem 0.75rem;
+                border-radius: 8px;
+                border-left: 3px solid ${isPrincipal ? 'var(--danger-color)' : catColor};
+                background: ${isPrincipal ? 'rgba(244,63,94,0.06)' : catColor + '10'};
+                gap: 0.5rem;
+                flex-wrap: wrap;
+            `;
+            row.innerHTML = `
+                <div style="display:flex; align-items:center; gap:0.5rem; flex:1; min-width:0;">
+                    <span style="font-size:0.72rem; font-weight:700; color:${catColor}; background:${catColor}20; padding:1px 6px; border-radius:3px;">${loan ? (loan.category || 'A') : '?'}</span>
+                    <span style="font-size:0.9rem; font-weight:600; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${loan ? loan.name : e.title}</span>
+                    ${isPrincipal ? '<span style="font-size:0.72rem;color:var(--danger-color);font-weight:700;background:rgba(244,63,94,0.1);padding:1px 5px;border-radius:3px;white-space:nowrap;">还本</span>' : ''}
+                </div>
+                <div style="display:flex; align-items:center; gap:0.75rem; flex-shrink:0;">
+                    <span style="font-size:0.8rem; color:var(--text-muted); white-space:nowrap;">${e.day ? `${mpMonth+1}/${e.day}` : '日期待定'}</span>
+                    <span style="font-size:1rem; font-weight:800; color:${isPrincipal ? 'var(--danger-color)' : 'var(--text-primary)'}; white-space:nowrap;">¥${e.amount.toLocaleString(undefined,{minimumFractionDigits:2})}</span>
+                    ${e.isPaid ? '<i class="fa-solid fa-check-circle" style="color:var(--accent-color);font-size:0.9rem;" title="已还"></i>' : ''}
+                </div>
+            `;
+            listEl.appendChild(row);
+        });
+    }
+
+    const grandTotal = totalInterest + totalPrincipal;
+    if (totalEl) totalEl.textContent = `¥${totalInterest.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+    if (principalTotalEl) principalTotalEl.textContent = `¥${totalPrincipal.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+    if (grandTotalEl) grandTotalEl.textContent = `¥${grandTotal.toLocaleString(undefined,{minimumFractionDigits:2})}`;
+}
+
+// =============================================
+// Excel Export
+// =============================================
+function exportToExcel() {
+    if (typeof XLSX === 'undefined') {
+        alert('Excel导出库加载中，请稍后重试。');
+        return;
+    }
+
+    const wb = XLSX.utils.book_new();
+
+    // --- Sheet 1: 贷款列表 ---
+    const loansData = [
+        ['分类', '贷款机构/名称', '类型', '原始本金(¥)', '剩余本金(¥)', '年利率(%)', '月还款额(¥)', '每月还款日', '到期日', '收款账户', '状态']
+    ];
+    loans.forEach(l => {
+        loansData.push([
+            l.category || 'A',
+            l.name,
+            l.type === 'amortized' ? '等额本息' : '先息后本',
+            Number(l.principal),
+            Number(l.remaining !== undefined ? l.remaining : l.principal),
+            l.rate || '',
+            Number(l.interest),
+            l.day ? `每月${l.day}日` : '待定',
+            l.maturity || '长期',
+            l.bank || '-',
+            l.isSettled ? '已结清' : '还款中'
+        ]);
+    });
+    const wsLoans = XLSX.utils.aoa_to_sheet(loansData);
+    wsLoans['!cols'] = [8,20,10,14,14,10,14,12,14,14,8].map(w => ({wch:w}));
+    XLSX.utils.book_append_sheet(wb, wsLoans, '贷款列表');
+
+    // --- Sheet 2: 月供明细 (当前选中月份) ---
+    const mpEvents = getEventsForMonth(mpYear, mpMonth);
+    const loanEventsForExcel = mpEvents.filter(e => e.type === 'interest' || e.type === 'principal');
+    loanEventsForExcel.sort((a,b) => (a.day||0)-(b.day||0));
+
+    const monthStr = `${mpYear}年${mpMonth+1}月`;
+    const mpData = [
+        [`${monthStr} 月供明细`],
+        ['分类', '贷款名称', '类型', '还款日', '金额(¥)', '是否已还']
+    ];
+    let mpInterestSum = 0, mpPrincipalSum = 0;
+    loanEventsForExcel.forEach(e => {
+        const loan = loans.find(l => l.id === e.loanId);
+        const isP = e.type === 'principal';
+        if (isP) mpPrincipalSum += e.amount; else mpInterestSum += e.amount;
+        mpData.push([
+            loan ? (loan.category||'A') : '',
+            loan ? loan.name : e.title,
+            isP ? '还本' : (loan && loan.type === 'amortized' ? '月供(含本息)' : '利息'),
+            e.day ? `${mpMonth+1}月${e.day}日` : '日期待定',
+            e.amount,
+            e.isPaid ? '已还' : '未还'
+        ]);
+    });
+    mpData.push([]);
+    mpData.push(['', '', '', '月供(息)合计', mpInterestSum, '']);
+    mpData.push(['', '', '', '本金还款合计', mpPrincipalSum, '']);
+    mpData.push(['', '', '', '总计', mpInterestSum + mpPrincipalSum, '']);
+    const wsMp = XLSX.utils.aoa_to_sheet(mpData);
+    wsMp['!cols'] = [8,22,14,14,14,8].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb, wsMp, `${mpYear}-${String(mpMonth+1).padStart(2,'0')}月供`);
+
+    // --- Sheet 3: 收入列表 ---
+    const incomeData = [['收入名称','每月金额(¥)','到账日','类别']];
+    incomes.forEach(i => incomeData.push([i.name, Number(i.amount), i.day ? `每月${i.day}日`:'待定', i.category||'其他']));
+    const wsIncome = XLSX.utils.aoa_to_sheet(incomeData);
+    wsIncome['!cols'] = [22,14,10,10].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb, wsIncome, '收入列表');
+
+    // --- Sheet 4: 支出列表 ---
+    const expData = [['支出名称','每月金额(¥)','日期','类别']];
+    expenses.forEach(ex => expData.push([ex.name, Number(ex.amount), ex.day?`每月${ex.day}日`:'不固定', ex.category||'其他']));
+    const wsExp = XLSX.utils.aoa_to_sheet(expData);
+    wsExp['!cols'] = [22,14,10,10].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb, wsExp, '日常支出');
+
+    // Download
+    const fileName = `LoanManager_${new Date().toISOString().slice(0,10)}.xlsx`;
+    XLSX.writeFile(wb, fileName);
 }
 
 // Data Processing
@@ -727,6 +910,11 @@ function renderLoansList() {
 
     table.style.display = 'table';
     emptyState.style.display = 'none';
+
+    // Sync monthly panel month with current
+    mpYear = currentYear;
+    mpMonth = currentMonth;
+    renderMonthlyPaymentPanel();
 
     loans.forEach(loan => {
         const tr = document.createElement('tr');
