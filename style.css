@@ -1434,46 +1434,47 @@ h1, h2, h3, h4, h5, h6 {
     }
 
     .calendar-header-days {
-        font-size: 0.78rem;
+        font-size: 0.7rem;
         padding: 0.5rem 0;
-        grid-template-columns: repeat(7, 90px);
+        grid-template-columns: repeat(7, 1fr);
     }
 
-    /* Horizontally scrollable calendar */
+    /* Calendar panel no longer scrollable, fits screen */
     .calendar-panel {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
+        overflow-x: hidden;
     }
 
     .calendar-panel > * {
-        min-width: calc(7 * 90px); /* 630px total */
+        min-width: 0; 
     }
 
     .calendar-grid {
-        grid-template-columns: repeat(7, 90px);
-        grid-auto-rows: minmax(90px, auto);
+        grid-template-columns: repeat(7, 1fr);
+        grid-auto-rows: minmax(70px, auto); /* slightly less tall cells */
     }
 
     .calendar-cell {
-        min-height: 90px;
-        padding: 5px 4px;
+        min-height: 70px;
+        padding: 3px 2px; /* tighter padding */
     }
 
     .date-number {
-        font-size: 1rem;
-        width: 28px;
-        height: 28px;
+        font-size: 0.85rem;
+        width: 24px;
+        height: 24px;
         font-weight: 700;
+        margin-bottom: 3px;
     }
 
     .calendar-event {
-        font-size: 0.72rem;
-        padding: 2px 3px;
+        font-size: 0.6rem; /* tiny font to fit narrow columns */
+        padding: 1px 2px;
         margin-bottom: 2px;
         white-space: nowrap;
-        overflow: visible;
-        text-overflow: unset;
-        max-width: none;
+        overflow: hidden;
+        text-overflow: ellipsis; /* Use ellipsis for events too */
+        max-width: 100%;
+        border-left-width: 2px;
     }
 
     /* ---- Tables (horizontal scroll) ---- */
