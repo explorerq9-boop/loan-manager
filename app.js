@@ -929,7 +929,7 @@ function renderCalendar(events) {
 
         // Income lines — full amount (green)
         Object.entries(incomeByCat).forEach(([cat, amount]) => {
-            html += `<div class="calendar-event income">+¥${Math.round(amount).toLocaleString()}</div>`;
+            html += `<div class="calendar-event income">+${Math.round(amount).toLocaleString()}</div>`;
         });
 
         // Loan repayment lines per category (amber)
@@ -938,7 +938,7 @@ function renderCalendar(events) {
             const { amount, paid } = categoryTotals[cat];
             const isAllPaid = paid >= amount;
             const style = `border-left-color:#f59e0b;color:#fbbf24;${isAllPaid ? 'opacity:0.4;text-decoration:line-through;' : ''}`;
-            html += `<div class="calendar-event" style="${style}">-¥${Math.round(amount).toLocaleString()}</div>`;
+            html += `<div class="calendar-event" style="${style}">-${Math.round(amount).toLocaleString()}</div>`;
         });
 
         // Daily living expense
@@ -946,7 +946,7 @@ function renderCalendar(events) {
             const dStyle = dayLivingDeducted
                 ? 'border-left-color:#f59e0b;opacity:0.4;text-decoration:line-through;'
                 : 'border-left-color:#f59e0b;color:#fbbf24;';
-            html += `<div class="calendar-event" style="${dStyle}">-¥${Math.round(dayLivingExpense).toLocaleString()}</div>`;
+            html += `<div class="calendar-event" style="${dStyle}">-${Math.round(dayLivingExpense).toLocaleString()}</div>`;
         }
 
         html += `</div>`;
