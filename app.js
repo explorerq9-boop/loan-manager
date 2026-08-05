@@ -1793,6 +1793,12 @@ async function initSyncModal() {
         cloudTimeEl.textContent = e.message;
         cloudTimeEl.style.color = 'var(--danger-color)';
     }
+
+    const backupStr = localStorage.getItem('loanManager_syncBackup');
+    const undoBtn = document.getElementById('btn-sync-undo');
+    if (undoBtn) {
+        undoBtn.style.display = backupStr ? 'block' : 'none';
+    }
 }
 
 // Intercept save to update local timestamp
@@ -1886,6 +1892,17 @@ document.getElementById('btn-sync-pull')?.addEventListener('click', async () => 
             
             if (!confirm(confirmMsg)) return;
 
+            // ---- CREATE AUTO BACKUP BEFORE OVERWRITING ----
+            const backup = {
+                loans: localStorage.getItem('loanManager_loans'),
+                incomes: localStorage.getItem('loanManager_incomes'),
+                expenses: localStorage.getItem('loanManager_expenses'),
+                paidStatuses: localStorage.getItem('loanManager_paidStatuses'),
+                localUpdated: syncConfig.localUpdated
+            };
+            localStorage.setItem('loanManager_syncBackup', JSON.stringify(backup));
+            // -----------------------------------------------
+
             loans = parsed.data.loans || [];
             incomes = parsed.data.incomes || [];
             expenses = parsed.data.expenses || [];
@@ -1893,7 +1910,7 @@ document.getElementById('btn-sync-pull')?.addEventListener('click', async () => 
             
             _originalSaveData(); 
             
-            alert('✅ 成功：云端数据已读取！页面将刷新。');
+            alert('✅ 成功：云端数据已读取！页面将刷新。\n（如果不满意，可再次打开同步中心点击“撤销”）');
             window.location.reload(); 
         } else {
             throw new Error('云端存档数据格式错误');
@@ -1904,4 +1921,26 @@ document.getElementById('btn-sync-pull')?.addEventListener('click', async () => 
         btn.innerHTML = origHtml;
         btn.disabled = false;
     }
+});
+
+// Undo pull logic
+document.getElementById('btn-sync-undo')?.addEventListener('click', () => {
+    const backupStr = localStorage.getItem('loanManager_syncBackup');
+    if (!backupStr) return;
+    
+    if (!confirm('确定要撤销同步，恢复到刚才覆盖前的本机数据吗？')) return;
+    
+    const backup = JSON.parse(backupStr);
+    if (backup.loans !== null) localStorage.setItem('loanManager_loans', backup.loans);
+    if (backup.incomes !== null) localStorage.setItem('loanManager_incomes', backup.incomes);
+    if (backup.expenses !== null) localStorage.setItem('loanManager_expenses', backup.expenses);
+    if (backup.paidStatuses !== null) localStorage.setItem('loanManager_paidStatuses', backup.paidStatuses);
+    if (backup.localUpdated !== null) {
+        localStorage.setItem('loanManager_localUpdated', backup.localUpdated);
+    }
+    
+    localStorage.removeItem('loanManager_syncBackup');
+    
+    alert('✅ 已成功恢复到被覆盖前的状态！');
+    window.location.reload();
 });
