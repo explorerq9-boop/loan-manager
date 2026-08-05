@@ -1708,7 +1708,7 @@ function getLocalDataPayload() {
         lastSavedAt: new Date().toLocaleString('zh-CN'),
         deviceName: syncConfig.deviceName,
         data: {
-            loans, incomes, expenses, categories, expenseCategories
+            loans, incomes, expenses, paidStatuses
         }
     };
 }
@@ -1883,8 +1883,7 @@ document.getElementById('btn-sync-pull')?.addEventListener('click', async () => 
             loans = parsed.data.loans || [];
             incomes = parsed.data.incomes || [];
             expenses = parsed.data.expenses || [];
-            categories = parsed.data.categories || ['A','B','C','D','E'];
-            expenseCategories = parsed.data.expenseCategories || [];
+            paidStatuses = parsed.data.paidStatuses || {};
             
             _originalSaveData(); 
             
