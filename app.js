@@ -1385,7 +1385,7 @@ function renderChart() {
         });
         
         incomeData.push(inc);
-        dueData.push(due + exp); // expenses count as outflow
+        dueData.push(due + exp);
         netFlowData.push(inc - due - exp);
 
         tempDate.setMonth(tempDate.getMonth() + 1);
@@ -1395,6 +1395,24 @@ function renderChart() {
         cashflowChart.destroy();
     }
 
+    // ---- Theme-aware colors ----
+    // Read from CSS variables so they auto-adapt to light/dark/morandi/elder
+    const style = getComputedStyle(document.body);
+    const textPrimary   = style.getPropertyValue('--text-primary').trim()   || '#e2e8f0';
+    const textSecondary = style.getPropertyValue('--text-secondary').trim() || '#a1a1aa';
+    const textMuted     = style.getPropertyValue('--text-muted').trim()     || '#64748b';
+    const glassBorder   = style.getPropertyValue('--glass-border').trim()   || 'rgba(255,255,255,0.08)';
+    const glassPanel    = style.getPropertyValue('--glass-bg').trim()       || 'rgba(24,24,40,0.9)';
+    const primaryColor  = style.getPropertyValue('--primary-color').trim()  || '#3b82f6';
+
+    // For tooltip bg: use glass-bg and add opacity
+    // Convert to rgba with fallback
+    const isDark = !document.body.hasAttribute('data-theme');
+
+    const tooltipBg     = isDark ? 'rgba(15,20,40,0.95)' : 'rgba(255,255,255,0.97)';
+    const tooltipBorder = isDark ? 'rgba(255,255,255,0.1)' : glassBorder;
+    const gridColor     = isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
     cashflowChart = new Chart(ctx, {
         type: 'bar',
         data: {
@@ -1403,27 +1421,33 @@ function renderChart() {
                 {
                     label: '预计总收入',
                     data: incomeData,
-                    backgroundColor: 'rgba(16, 185, 129, 0.25)',
-                    borderColor: 'rgba(16, 185, 129, 0.8)',
-                    borderWidth: 1,
+                    backgroundColor: 'rgba(16, 185, 129, 0.20)',
+                    borderColor: 'rgba(16, 185, 129, 0.75)',
+                    borderWidth: 1.5,
+                    borderRadius: 4,
                     order: 2
                 },
                 {
                     label: '预计需还款',
                     data: dueData,
-                    backgroundColor: 'rgba(244, 63, 94, 0.25)',
-                    borderColor: 'rgba(244, 63, 94, 0.8)',
-                    borderWidth: 1,
+                    backgroundColor: 'rgba(244, 63, 94, 0.18)',
+                    borderColor: 'rgba(244, 63, 94, 0.70)',
+                    borderWidth: 1.5,
+                    borderRadius: 4,
                     order: 3
                 },
                 {
                     label: '净结余',
                     data: netFlowData,
                     type: 'line',
-                    borderColor: '#3b82f6',
-                    backgroundColor: '#3b82f6',
-                    borderWidth: 2,
-                    tension: 0.3,
+                    borderColor: primaryColor,
+                    backgroundColor: primaryColor,
+                    pointBackgroundColor: primaryColor,
+                    pointBorderColor: '#fff',
+                    pointBorderWidth: 2,
+                    pointRadius: 4,
+                    borderWidth: 2.5,
+                    tension: 0.35,
                     fill: false,
                     order: 1
                 }
@@ -1438,27 +1462,62 @@ function renderChart() {
             },
             scales: {
                 y: {
-                    grid: { color: 'rgba(255,255,255,0.05)' },
-                    ticks: { color: '#a1a1aa' }
+                    grid: { color: gridColor },
+                    ticks: {
+                        color: textSecondary,
+                        font: { size: 11 },
+                        callback: v => v >= 10000 ? (v/10000).toFixed(0)+'万' : v.toLocaleString()
+                    },
+                    border: { color: 'transparent' }
                 },
                 x: {
                     grid: { display: false },
-                    ticks: { color: '#a1a1aa' }
+                    ticks: {
+                        color: textSecondary,
+                        font: { size: 11 },
+                        maxRotation: 30
+                    },
+                    border: { color: 'transparent' }
                 }
             },
             plugins: {
-                legend: { labels: { color: '#fafafa' } },
+                legend: {
+                    labels: {
+                        color: textPrimary,
+                        font: { size: 12, weight: '600' },
+                        padding: 20,
+                        boxWidth: 12,
+                        boxHeight: 12,
+                        usePointStyle: true,
+                        pointStyle: 'rectRounded'
+                    }
+                },
                 tooltip: {
-                    backgroundColor: 'rgba(24, 24, 27, 0.9)',
-                    titleColor: '#fff',
-                    bodyColor: '#a1a1aa',
-                    borderColor: 'rgba(255,255,255,0.1)',
-                    borderWidth: 1
+                    backgroundColor: tooltipBg,
+                    titleColor: textPrimary,
+                    bodyColor: textSecondary,
+                    borderColor: tooltipBorder,
+                    borderWidth: 1,
+                    padding: 12,
+                    cornerRadius: 8,
+                    boxPadding: 4,
+                    callbacks: {
+                        label: ctx => {
+                            const v = ctx.parsed.y;
+                            const sign = ctx.datasetIndex === 2 && v >= 0 ? '+' : '';
+                            const abs = Math.abs(v);
+                            const fmt = abs >= 10000
+                                ? (abs/10000).toFixed(1) + '万'
+                                : abs.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+                            return ` ${ctx.dataset.label}: ${sign}¥${fmt}`;
+                        }
+                    }
                 }
             }
         }
     });
 }
+
 
 // Data Backup & Restore
 function exportData() {
