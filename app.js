@@ -678,6 +678,17 @@ function getEventsForMonth(year, month) {
             maturityDay = maturityDate.getDate();
         }
 
+        // --- START DATE FILTER ---
+        // If loan has a startDate, skip months before it
+        if (loan.startDate) {
+            const sd = new Date(loan.startDate);
+            const startYear = sd.getFullYear();
+            const startMonth = sd.getMonth();
+            if (year < startYear || (year === startYear && month < startMonth)) {
+                return; // This month is before the loan started
+            }
+        }
+
         // Is maturity in the past?
         if (year > maturityYear || (year === maturityYear && month > maturityMonth)) {
             return; // Loan already matured and finished
@@ -1045,7 +1056,11 @@ function renderLoansList() {
 
         tr.innerHTML = `
             <td><span class="tag" style="background:${catColor};color:white;font-weight:bold;padding:4px 10px;border-radius:4px;box-shadow:0 2px 4px ${catColor}40;">${loan.category || 'A'}</span></td>
-            <td><strong>${loan.name}</strong><br><small style="color:var(--text-muted)">${loan.type === 'amortized' ? '等额本息/分期' : '先息后本'}</small></td>
+            <td>
+                <strong>${loan.name}</strong><br>
+                <small style="color:var(--text-muted)">${loan.type === 'amortized' ? '等额本息/分期' : '先息后本'}</small>
+                ${loan.startDate ? `<br><small style="color:var(--text-muted)">起始: ${loan.startDate}</small>` : ''}
+            </td>
             <td>
                 <div>原始: ¥${Number(loan.principal).toLocaleString()}</div>
                 <div style="color:var(--accent-color);font-weight:600;">剩余: ¥${Number(remaining).toLocaleString()}</div>
@@ -1062,6 +1077,7 @@ function renderLoansList() {
                 </div>
             </td>
         `;
+
         tbody.appendChild(tr);
     });
     
@@ -1229,6 +1245,7 @@ function saveLoan() {
         rate: document.getElementById('loan-rate').value,
         interest: document.getElementById('loan-interest').value,
         day: document.getElementById('loan-day').value ? parseInt(document.getElementById('loan-day').value) : null,
+        startDate: document.getElementById('loan-start-date').value || null,
         maturity: document.getElementById('loan-maturity').value || null,
         bank: document.getElementById('loan-bank').value
     };
@@ -1258,6 +1275,7 @@ window.editLoan = function(id) {
     document.getElementById('loan-rate').value = loan.rate || '';
     document.getElementById('loan-interest').value = loan.interest;
     document.getElementById('loan-day').value = loan.day || '';
+    if(document.getElementById('loan-start-date')) document.getElementById('loan-start-date').value = loan.startDate || '';
     document.getElementById('loan-maturity').value = loan.maturity || '';
     document.getElementById('loan-bank').value = loan.bank || '';
 
