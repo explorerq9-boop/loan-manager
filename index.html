@@ -267,6 +267,32 @@
                         <p>暂无贷款数据，点击左下角添加一笔吧！</p>
                     </div>
                 </div>
+
+                <!-- 已结清/归档贷款 -->
+                <div class="glass-panel" id="archived-loans-panel" style="margin-top: 1.5rem; display: none;">
+                    <header class="top-header" style="margin-bottom: 1rem; padding-bottom: 0;">
+                        <h3 style="font-size: 1.1rem; color: var(--text-muted);"><i class="fa-solid fa-box-archive"></i> 已结清归档</h3>
+                    </header>
+                    <div class="table-responsive">
+                        <table class="loans-table" style="opacity: 0.8;">
+                            <thead>
+                                <tr>
+                                    <th>分类</th>
+                                    <th>贷款机构/名称</th>
+                                    <th>本金总额</th>
+                                    <th>原月利息</th>
+                                    <th>原还款日</th>
+                                    <th>状态</th>
+                                    <th>收款账户</th>
+                                    <th>操作</th>
+                                </tr>
+                            </thead>
+                            <tbody id="archived-loans-tbody">
+                                <!-- 动态加载归档贷款 -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
 
             <!-- 视图 3: 我的收入列表 -->
@@ -311,7 +337,7 @@
                 <header class="top-header" style="margin-bottom: 1.5rem;">
                     <h2>日常支出</h2>
                 </header>
-                <div class="stats-container" style="margin-bottom: 2rem; grid-template-columns: repeat(3,1fr);">
+                <div class="stats-container expenses-stats" style="margin-bottom: 2rem;">
                     <div class="stat-card">
                         <div class="stat-icon" style="color:#8b5cf6;background:rgba(139,92,246,0.1);"><i class="fa-solid fa-cart-shopping"></i></div>
                         <div class="stat-info">

@@ -1025,62 +1025,95 @@ function renderLoansList() {
     const tbody = document.getElementById('loans-tbody');
     const emptyState = document.getElementById('empty-loans-state');
     const table = document.querySelector('.loans-table');
+    const archivedPanel = document.getElementById('archived-loans-panel');
+    const archivedTbody = document.getElementById('archived-loans-tbody');
     
     let totalOriginal = 0;
     let totalRemaining = 0;
 
     tbody.innerHTML = '';
+    if (archivedTbody) archivedTbody.innerHTML = '';
 
-    if (loans.length === 0) {
+    const activeLoans = loans.filter(l => !l.isSettled);
+    const archivedLoans = loans.filter(l => l.isSettled);
+
+    if (activeLoans.length === 0) {
         table.style.display = 'none';
         emptyState.style.display = 'flex';
-        updateLoansStats(0, 0);
-        return;
+    } else {
+        table.style.display = 'table';
+        emptyState.style.display = 'none';
+        
+        activeLoans.forEach(loan => {
+            const tr = document.createElement('tr');
+            const catColor = getCategoryColor(loan.category);
+            const remaining = loan.remaining !== undefined ? loan.remaining : loan.principal;
+            
+            totalOriginal += Number(loan.principal);
+            totalRemaining += Number(remaining);
+
+            tr.innerHTML = `
+                <td><span class="tag" style="background:${catColor};color:white;font-weight:bold;padding:4px 10px;border-radius:4px;box-shadow:0 2px 4px ${catColor}40;">${loan.category || 'A'}</span></td>
+                <td>
+                    <strong>${loan.name}</strong><br>
+                    <small style="color:var(--text-muted)">${loan.type === 'amortized' ? '等额本息/分期' : '先息后本'}</small>
+                    ${loan.startDate ? `<br><small style="color:var(--text-muted)">起始: ${loan.startDate}</small>` : ''}
+                </td>
+                <td>
+                    <div>原始: ¥${Number(loan.principal).toLocaleString()}</div>
+                    <div style="color:var(--accent-color);font-weight:600;">剩余: ¥${Number(remaining).toLocaleString()}</div>
+                </td>
+                <td>¥${Number(loan.interest).toLocaleString()}</td>
+                <td>${loan.day ? `每月 ${loan.day} 日` : '日期待定'}</td>
+                <td>${loan.maturity || '长期/未定'}</td>
+                <td>${loan.bank || '-'}</td>
+                <td>
+                    <div class="action-btns">
+                        <button class="btn-text success" onclick="settleLoan('${loan.id}')" title="提前还清"><i class="fa-solid fa-handshake"></i></button>
+                        <button class="btn-text edit" onclick="editLoan('${loan.id}')"><i class="fa-solid fa-pen"></i></button>
+                        <button class="btn-text delete" onclick="deleteLoan('${loan.id}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            `;
+            tbody.appendChild(tr);
+        });
     }
 
-    table.style.display = 'table';
-    emptyState.style.display = 'none';
+    if (archivedLoans.length > 0 && archivedPanel && archivedTbody) {
+        archivedPanel.style.display = 'block';
+        archivedLoans.forEach(loan => {
+            const tr = document.createElement('tr');
+            const catColor = getCategoryColor(loan.category);
+            tr.innerHTML = `
+                <td><span class="tag" style="background:${catColor};color:white;font-weight:bold;padding:4px 10px;border-radius:4px;box-shadow:0 2px 4px ${catColor}40;">${loan.category || 'A'}</span></td>
+                <td>
+                    <strong>${loan.name}</strong><br>
+                    <small style="color:var(--text-muted)">${loan.type === 'amortized' ? '等额本息/分期' : '先息后本'}</small>
+                    <br><small style="color:var(--success-color)">结清于: ${loan.settledDate || '未知'}</small>
+                </td>
+                <td>¥${Number(loan.principal).toLocaleString()}</td>
+                <td>¥${Number(loan.interest).toLocaleString()}</td>
+                <td>${loan.day ? `每月 ${loan.day} 日` : '日期待定'}</td>
+                <td><span class="tag" style="background:var(--success-color);color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;"><i class="fa-solid fa-check"></i> 已结清</span></td>
+                <td>${loan.bank || '-'}</td>
+                <td>
+                    <div class="action-btns">
+                        <button class="btn-text edit" onclick="unsettleLoan('${loan.id}')" title="撤销结清"><i class="fa-solid fa-rotate-left"></i></button>
+                        <button class="btn-text delete" onclick="deleteLoan('${loan.id}')"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </td>
+            `;
+            archivedTbody.appendChild(tr);
+        });
+    } else if (archivedPanel) {
+        archivedPanel.style.display = 'none';
+    }
 
     // Sync monthly panel month with current
     mpYear = currentYear;
     mpMonth = currentMonth;
     renderMonthlyPaymentPanel();
 
-    loans.forEach(loan => {
-        const tr = document.createElement('tr');
-        const catColor = getCategoryColor(loan.category);
-        const remaining = loan.remaining !== undefined ? loan.remaining : loan.principal;
-        
-        totalOriginal += Number(loan.principal);
-        totalRemaining += Number(remaining);
-
-        tr.innerHTML = `
-            <td><span class="tag" style="background:${catColor};color:white;font-weight:bold;padding:4px 10px;border-radius:4px;box-shadow:0 2px 4px ${catColor}40;">${loan.category || 'A'}</span></td>
-            <td>
-                <strong>${loan.name}</strong><br>
-                <small style="color:var(--text-muted)">${loan.type === 'amortized' ? '等额本息/分期' : '先息后本'}</small>
-                ${loan.startDate ? `<br><small style="color:var(--text-muted)">起始: ${loan.startDate}</small>` : ''}
-            </td>
-            <td>
-                <div>原始: ¥${Number(loan.principal).toLocaleString()}</div>
-                <div style="color:var(--accent-color);font-weight:600;">剩余: ¥${Number(remaining).toLocaleString()}</div>
-            </td>
-            <td>¥${Number(loan.interest).toLocaleString()}</td>
-            <td>${loan.day ? `每月 ${loan.day} 日` : '日期待定'}</td>
-            <td>${loan.isSettled ? '<span class="tag" style="background:var(--success-color);color:white;padding:4px 8px;border-radius:4px;font-size:0.8rem;"><i class="fa-solid fa-check"></i> 已结清</span>' : (loan.maturity || '长期/未定')}</td>
-            <td>${loan.bank || '-'}</td>
-            <td>
-                <div class="action-btns">
-                    ${loan.isSettled ? '' : `<button class="btn-text success" onclick="settleLoan('${loan.id}')" title="提前还清"><i class="fa-solid fa-handshake"></i></button>`}
-                    <button class="btn-text edit" onclick="editLoan('${loan.id}')"><i class="fa-solid fa-pen"></i></button>
-                    <button class="btn-text delete" onclick="deleteLoan('${loan.id}')"><i class="fa-solid fa-trash"></i></button>
-                </div>
-            </td>
-        `;
-
-        tbody.appendChild(tr);
-    });
-    
     updateLoansStats(totalOriginal, totalRemaining);
 }
 
@@ -1298,6 +1331,19 @@ window.settleLoan = function(id) {
             loans[idx].isSettled = true;
             loans[idx].settledDate = new Date().toISOString().split('T')[0];
             loans[idx].remaining = 0;
+            saveData();
+            renderApp();
+        }
+    }
+}
+
+window.unsettleLoan = function(id) {
+    if(confirm('确定要撤销“已结清”状态吗？')) {
+        const idx = loans.findIndex(l => l.id === id);
+        if (idx >= 0) {
+            loans[idx].isSettled = false;
+            loans[idx].settledDate = null;
+            loans[idx].remaining = loans[idx].principal; // 重置剩余本金为原始本金
             saveData();
             renderApp();
         }

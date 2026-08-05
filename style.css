@@ -749,6 +749,10 @@ h1, h2, h3, h4, h5, h6 {
     gap: 1rem;
 }
 
+.expenses-stats {
+    grid-template-columns: repeat(3, 1fr);
+}
+
 .stat-card {
     background: var(--card-bg);
     border: 1px solid var(--glass-border);
@@ -797,6 +801,10 @@ h1, h2, h3, h4, h5, h6 {
     color: var(--warning-color);
 }
 
+.stat-info {
+    min-width: 0; /* important for flex items to prevent text overflow */
+}
+
 .stat-info h3 {
     font-size: 0.78rem; /* Slightly smaller label */
     color: var(--text-muted);
@@ -804,12 +812,18 @@ h1, h2, h3, h4, h5, h6 {
     margin-bottom: 2px;
     text-transform: uppercase;
     letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .stat-value {
     font-size: 1.25rem; /* Smaller text */
     font-weight: 700;
     color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .content-split {
@@ -1345,7 +1359,12 @@ h1, h2, h3, h4, h5, h6 {
     /* ---- Stats Grid ---- */
     .stats-container {
         grid-template-columns: repeat(2, 1fr);
-        gap: 0.75rem;
+        gap: 0.5rem;
+    }
+    
+    /* Ensure expenses stats also drops to 2 columns on mobile */
+    .stats-container.expenses-stats {
+        grid-template-columns: repeat(2, 1fr);
     }
 
     .stats-container .stat-card:first-child {
@@ -1353,11 +1372,28 @@ h1, h2, h3, h4, h5, h6 {
     }
 
     .stat-card {
-        padding: 0.85rem 1rem;
+        padding: 0.75rem 0.6rem;
+        gap: 0.5rem;
+    }
+
+    .stat-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 0.9rem;
+        flex-shrink: 0;
     }
 
     .stat-value {
-        font-size: 1.1rem;
+        font-size: 1.05rem; /* Smaller font on mobile */
+        white-space: normal; /* Allow wrapping */
+        word-break: break-all; /* Break long numbers */
+        line-height: 1.1;
+    }
+    
+    .stat-info h3 {
+        font-size: 0.7rem;
+        white-space: normal;
+        word-break: break-word;
     }
 
     /* ---- Calendar ---- */
