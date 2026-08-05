@@ -518,51 +518,127 @@ function exportToExcel() {
         </tr>`;
     });
 
+    const net = totalIncome - totalLoan - totalExpense;
+    const netColor = net >= 0 ? '#16a34a' : '#dc2626';
+    const netSign = net >= 0 ? '+' : '';
+
     const html = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
 <title>LoanManager — ${monthStr}账单日程</title>
 <style>
-  body { font-family: 'PingFang SC','Microsoft YaHei',sans-serif; background:#f8fafc; color:#1e293b; margin:0; padding:20px; }
-  .report-wrap { max-width: 860px; margin: 0 auto; background:#fff; border-radius:12px; box-shadow:0 4px 24px rgba(0,0,0,0.08); overflow:hidden; }
-  .report-header { background: linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:28px 32px; }
-  .report-header h1 { margin:0 0 4px; font-size:1.6rem; }
-  .report-header p { margin:0; opacity:0.8; font-size:0.9rem; }
-  .summary-bar { display:flex; gap:0; border-bottom:1px solid #e2e8f0; }
-  .summary-item { flex:1; padding:16px 24px; text-align:center; border-right:1px solid #e2e8f0; }
-  .summary-item:last-child { border-right:none; }
-  .summary-item .label { font-size:0.75rem; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px; }
-  .summary-item .value { font-size:1.25rem; font-weight:800; }
+  * { box-sizing: border-box; }
+  body { font-family: 'PingFang SC','Microsoft YaHei',system-ui,sans-serif; background:#f0f4f8; color:#1e293b; margin:0; padding:12px; font-size:15px; }
+  .wrap { max-width:900px; margin:0 auto; }
+
+  /* Header */
+  .header { background:linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:20px 20px 16px; border-radius:12px 12px 0 0; }
+  .header h1 { margin:0 0 4px; font-size:1.3rem; font-weight:800; }
+  .header p  { margin:0; opacity:0.75; font-size:0.8rem; }
+
+  /* Summary grid — 2x2 on mobile, 4 across on desktop */
+  .summary { display:grid; grid-template-columns:1fr 1fr; background:#fff; border-bottom:1px solid #e2e8f0; }
+  .sum-item { padding:14px 16px; text-align:center; border-right:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; }
+  .sum-item:nth-child(2n) { border-right:none; }
+  .sum-item:nth-child(3), .sum-item:nth-child(4) { border-bottom:none; }
+  .sum-label { font-size:0.7rem; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:3px; }
+  .sum-value { font-size:1.15rem; font-weight:800; line-height:1.2; }
+
+  /* Desktop table */
+  .table-wrap { background:#fff; border-radius:0 0 12px 12px; overflow:hidden; }
   table { width:100%; border-collapse:collapse; }
-  thead tr { background:#f1f5f9; }
-  thead th { padding:10px 14px; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.05em; color:#64748b; font-weight:700; text-align:left; }
-  thead th:last-child { text-align:center; }
-  thead th:nth-child(4) { text-align:right; }
-  tbody tr { border-bottom:1px solid #f1f5f9; }
-  tbody tr:hover { filter:brightness(0.97); }
-  .footer { padding:16px 24px; font-size:0.8rem; color:#94a3b8; text-align:right; }
-  @media print { body { padding:0; background:#fff; } .report-wrap { box-shadow:none; } }
+  thead th { padding:10px 14px; font-size:0.72rem; text-transform:uppercase; letter-spacing:0.05em; color:#64748b; font-weight:700; text-align:left; background:#f8fafc; border-bottom:2px solid #e2e8f0; white-space:nowrap; }
+  td { padding:10px 14px; border-bottom:1px solid #f1f5f9; vertical-align:middle; font-size:0.9rem; }
+  tr:last-child td { border-bottom:none; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:3px; font-size:0.72rem; font-weight:700; margin-right:4px; }
+  .type-badge { display:inline-block; padding:2px 8px; border-radius:4px; font-size:0.75rem; font-weight:700; white-space:nowrap; }
+  .amount-cell { text-align:right; font-weight:800; font-size:1rem; white-space:nowrap; }
+  .status-cell { text-align:center; white-space:nowrap; font-size:0.85rem; font-weight:600; }
+  .done { color:#16a34a; }
+  .pending { color:#f59e0b; }
+
+  /* Mobile card layout — hide table, show cards */
+  .cards { display:none; padding:8px; background:#fff; border-radius:0 0 12px 12px; }
+  .card { border-radius:10px; padding:14px; margin-bottom:8px; border-left:4px solid; }
+  .card-top { display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin-bottom:6px; }
+  .card-name { font-weight:700; font-size:0.95rem; flex:1; min-width:0; }
+  .card-amount { font-weight:800; font-size:1.1rem; white-space:nowrap; }
+  .card-bottom { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+  .card-meta { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .card-date { font-size:0.8rem; color:#64748b; font-weight:500; }
+
+  .footer { padding:12px 16px; font-size:0.75rem; color:#94a3b8; text-align:right; background:#fff; border-top:1px solid #f1f5f9; border-radius:0 0 12px 12px; }
+
+  /* Mobile breakpoint */
+  @media (max-width: 600px) {
+    body { padding:8px; }
+    .table-wrap table { display:none; }
+    .cards { display:block; }
+    .footer { border-radius:0; }
+    .sum-value { font-size:1rem; }
+    .sum-label { font-size:0.65rem; }
+    .sum-item { padding:12px 8px; }
+  }
+  @media print {
+    body { background:#fff; padding:0; }
+    .cards { display:none !important; }
+    .table-wrap table { display:table !important; }
+  }
 </style>
 </head>
 <body>
-<div class="report-wrap">
-  <div class="report-header">
+<div class="wrap">
+  <div class="header">
     <h1>📋 ${monthStr} 账单日程</h1>
-    <p>导出时间：${new Date().toLocaleString('zh-CN')} &nbsp;|&nbsp; LoanManager</p>
+    <p>导出时间：${new Date().toLocaleString('zh-CN')} &nbsp;·&nbsp; LoanManager</p>
   </div>
-  <div class="summary-bar">
-    <div class="summary-item"><div class="label">本月还款合计</div><div class="value" style="color:#2563eb;">¥${totalLoan.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
-    <div class="summary-item"><div class="label">本月收入</div><div class="value" style="color:#16a34a;">+¥${totalIncome.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
-    <div class="summary-item"><div class="label">日常支出</div><div class="value" style="color:#7c3aed;">¥${totalExpense.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
-    <div class="summary-item"><div class="label">净结余</div><div class="value" style="color:${totalIncome-totalLoan-totalExpense>=0?'#16a34a':'#dc2626'};">${totalIncome-totalLoan-totalExpense>=0?'+':''}¥${(totalIncome-totalLoan-totalExpense).toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+
+  <div class="summary">
+    <div class="sum-item"><div class="sum-label">本月还款</div><div class="sum-value" style="color:#2563eb;">¥${totalLoan.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+    <div class="sum-item"><div class="sum-label">本月收入</div><div class="sum-value" style="color:#16a34a;">+¥${totalIncome.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+    <div class="sum-item"><div class="sum-label">日常支出</div><div class="sum-value" style="color:#7c3aed;">¥${totalExpense.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+    <div class="sum-item"><div class="sum-label">净结余</div><div class="sum-value" style="color:${netColor};">${netSign}¥${net.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
   </div>
-  <table>
-    <thead><tr><th>日期</th><th>项目名称</th><th>类型</th><th style="text-align:right;">金额</th><th style="text-align:center;">状态</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>
-  <div class="footer">共 ${sorted.length} 条记录 &nbsp;·&nbsp; 还款 ${sorted.filter(e=>e.type!=='income'&&e.type!=='expense').length} 笔 &nbsp;·&nbsp; 收入 ${sorted.filter(e=>e.type==='income').length} 笔</div>
+
+  <div class="table-wrap">
+    <!-- Desktop Table -->
+    <table>
+      <thead><tr><th>日期</th><th>项目名称</th><th>类型</th><th style="text-align:right;">金额</th><th style="text-align:center;">状态</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+
+    <!-- Mobile Cards -->
+    <div class="cards">${sorted.map(e => {
+        const loan = loans.find(l => l.id === e.loanId);
+        const name = loan ? loan.name : (e.title.replace(/^\[.*?\]\s*/,'').replace(/\s*\(.*?\)\s*$/,''));
+        const tColor = typeColor[e.type];
+        const tBg = typeBg[e.type];
+        const sign = e.type === 'income' ? '+' : '-';
+        const dayLabel = e.day ? `${month+1}月${e.day}日` : '日期待定';
+        const catBadge = loan ? `<span class="tag" style="background:${tColor}22;color:${tColor};">${loan.category||''}</span>` : '';
+        const statusHtml = e.isPaid
+            ? `<span class="done">✓ 已还/已收</span>`
+            : `<span class="pending">○ 待处理</span>`;
+        return `<div class="card" style="background:${tBg};border-color:${tColor};">
+  <div class="card-top">
+    <div class="card-name">${name}</div>
+    <div class="card-amount" style="color:${tColor};">${sign}¥${e.amount.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div>
+  </div>
+  <div class="card-bottom">
+    <div class="card-meta">
+      ${catBadge}
+      <span class="type-badge" style="background:${tColor}18;color:${tColor};">${typeLabel[e.type]||e.type}</span>
+      <span class="card-date">📅 ${dayLabel}</span>
+    </div>
+    ${statusHtml}
+  </div>
+</div>`;
+    }).join('')}</div>
+
+    <div class="footer">共 ${sorted.length} 条记录 &nbsp;·&nbsp; 还款 ${sorted.filter(e=>e.type!=='income'&&e.type!=='expense').length} 笔 &nbsp;·&nbsp; 收入 ${sorted.filter(e=>e.type==='income').length} 笔</div>
+  </div>
 </div>
 </body></html>`;
 
@@ -577,6 +653,7 @@ function exportToExcel() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
 }
+
 
 
 // Data Processing
