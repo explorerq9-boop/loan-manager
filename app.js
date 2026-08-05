@@ -1857,8 +1857,6 @@ document.getElementById('btn-sync-pull')?.addEventListener('click', async () => 
     const pat = document.getElementById('sync-token').value.trim();
     if (!pat) return alert('请输入 GitHub PAT');
     
-    if (!confirm('确定要用云端存档覆盖本机数据吗？本机未保存的修改将会丢失！')) return;
-
     const btn = document.getElementById('btn-sync-pull');
     const origHtml = btn.innerHTML;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 读取中...';
@@ -1880,6 +1878,14 @@ document.getElementById('btn-sync-pull')?.addEventListener('click', async () => 
         const parsed = JSON.parse(content);
         
         if (parsed && parsed.data) {
+            // Confirm with user BEFORE overwriting data
+            const confirmMsg = `确定要用云端存档覆盖本机数据吗？\n\n` +
+                               `☁️ 云端存档来自: ${parsed.deviceName || '未知设备'}\n` +
+                               `🕒 存档时间: ${parsed.lastSavedAt || '未知时间'}\n\n` +
+                               `⚠️ 警告：覆盖后，本机未同步的最新修改将会丢失！`;
+            
+            if (!confirm(confirmMsg)) return;
+
             loans = parsed.data.loans || [];
             incomes = parsed.data.incomes || [];
             expenses = parsed.data.expenses || [];
