@@ -454,91 +454,133 @@ function renderMonthlyPaymentPanel() {
 }
 
 // =============================================
-// Excel Export
+// Export Monthly Schedule as HTML Report
 // =============================================
 function exportToExcel() {
-    if (typeof XLSX === 'undefined') {
-        alert('Excel导出库加载中，请稍后重试。');
-        return;
-    }
+    const year = mpYear;
+    const month = mpMonth;
+    const monthNames = ['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'];
+    const monthStr = `${year}年${monthNames[month]}`;
 
-    const wb = XLSX.utils.book_new();
-
-    // --- Sheet 1: 贷款列表 ---
-    const loansData = [
-        ['分类', '贷款机构/名称', '类型', '原始本金(¥)', '剩余本金(¥)', '年利率(%)', '月还款额(¥)', '每月还款日', '到期日', '收款账户', '状态']
-    ];
-    loans.forEach(l => {
-        loansData.push([
-            l.category || 'A',
-            l.name,
-            l.type === 'amortized' ? '等额本息' : '先息后本',
-            Number(l.principal),
-            Number(l.remaining !== undefined ? l.remaining : l.principal),
-            l.rate || '',
-            Number(l.interest),
-            l.day ? `每月${l.day}日` : '待定',
-            l.maturity || '长期',
-            l.bank || '-',
-            l.isSettled ? '已结清' : '还款中'
-        ]);
+    const events = getEventsForMonth(year, month);
+    // Sort: income first within each day is fine, but sort by day then by type
+    const sorted = events.slice().sort((a, b) => {
+        if ((a.day || 0) !== (b.day || 0)) return (a.day || 0) - (b.day || 0);
+        // income last, loans first
+        const order = { interest: 0, principal: 1, expense: 2, income: 3 };
+        return (order[a.type] || 0) - (order[b.type] || 0);
     });
-    const wsLoans = XLSX.utils.aoa_to_sheet(loansData);
-    wsLoans['!cols'] = [8,20,10,14,14,10,14,12,14,14,8].map(w => ({wch:w}));
-    XLSX.utils.book_append_sheet(wb, wsLoans, '贷款列表');
 
-    // --- Sheet 2: 月供明细 (当前选中月份) ---
-    const mpEvents = getEventsForMonth(mpYear, mpMonth);
-    const loanEventsForExcel = mpEvents.filter(e => e.type === 'interest' || e.type === 'principal');
-    loanEventsForExcel.sort((a,b) => (a.day||0)-(b.day||0));
+    let totalIncome = 0, totalLoan = 0, totalExpense = 0;
+    sorted.forEach(e => {
+        if (e.type === 'income') totalIncome += e.amount;
+        else if (e.type === 'expense') totalExpense += e.amount;
+        else totalLoan += e.amount;
+    });
 
-    const monthStr = `${mpYear}年${mpMonth+1}月`;
-    const mpData = [
-        [`${monthStr} 月供明细`],
-        ['分类', '贷款名称', '类型', '还款日', '金额(¥)', '是否已还']
-    ];
-    let mpInterestSum = 0, mpPrincipalSum = 0;
-    loanEventsForExcel.forEach(e => {
+    // Build rows
+    const typeLabel = { interest: '还款(利息)', principal: '还款(本金)', income: '收入', expense: '日常支出' };
+    const typeColor = { interest: '#2563eb', principal: '#dc2626', income: '#16a34a', expense: '#7c3aed' };
+    const typeBg   = { interest: '#eff6ff', principal: '#fff1f2', income: '#f0fdf4', expense: '#faf5ff' };
+
+    let rows = '';
+    let prevDay = -1;
+    sorted.forEach(e => {
+        const dayLabel = e.day ? `${month+1}月${e.day}日` : '日期待定';
+        const dayCell = e.day !== prevDay
+            ? `<td rowspan="1" style="font-weight:700;font-size:1rem;color:#1e293b;white-space:nowrap;padding:10px 14px;">${dayLabel}</td>`
+            : `<td style="border-top:1px dashed #e2e8f0;padding:8px 14px;"></td>`;
+        prevDay = e.day;
+
         const loan = loans.find(l => l.id === e.loanId);
-        const isP = e.type === 'principal';
-        if (isP) mpPrincipalSum += e.amount; else mpInterestSum += e.amount;
-        mpData.push([
-            loan ? (loan.category||'A') : '',
-            loan ? loan.name : e.title,
-            isP ? '还本' : (loan && loan.type === 'amortized' ? '月供(含本息)' : '利息'),
-            e.day ? `${mpMonth+1}月${e.day}日` : '日期待定',
-            e.amount,
-            e.isPaid ? '已还' : '未还'
-        ]);
+        const name = loan ? loan.name : (e.title.replace(/^\[.*?\]\s*/, '').replace(/\s*\(.*?\)\s*$/, ''));
+        const cat = loan ? `<span style="display:inline-block;padding:1px 7px;border-radius:3px;font-size:0.75rem;font-weight:700;background:${typeColor[e.type]}22;color:${typeColor[e.type]};">${loan.category || ''}</span>` : '';
+        const statusDot = e.isPaid
+            ? `<span style="color:#16a34a;font-weight:600;">✓ 已还/已收</span>`
+            : `<span style="color:#f59e0b;font-weight:600;">○ 待处理</span>`;
+        const sign = e.type === 'income' ? '+' : '-';
+        const amtColor = typeColor[e.type];
+
+        rows += `
+        <tr style="background:${typeBg[e.type]};">
+            <td style="padding:10px 14px;white-space:nowrap;font-size:0.95rem;color:#334155;">${dayLabel}</td>
+            <td style="padding:10px 14px;">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    ${cat}
+                    <span style="font-size:0.95rem;font-weight:600;color:#1e293b;">${name}</span>
+                </div>
+            </td>
+            <td style="padding:10px 14px;">
+                <span style="display:inline-block;padding:2px 10px;border-radius:4px;font-size:0.8rem;font-weight:700;background:${typeColor[e.type]}18;color:${typeColor[e.type]};">${typeLabel[e.type] || e.type}</span>
+            </td>
+            <td style="padding:10px 14px;text-align:right;font-size:1.05rem;font-weight:800;color:${amtColor};white-space:nowrap;">${sign}¥${e.amount.toLocaleString('zh-CN',{minimumFractionDigits:2})}</td>
+            <td style="padding:10px 14px;text-align:center;">${statusDot}</td>
+        </tr>`;
     });
-    mpData.push([]);
-    mpData.push(['', '', '', '月供(息)合计', mpInterestSum, '']);
-    mpData.push(['', '', '', '本金还款合计', mpPrincipalSum, '']);
-    mpData.push(['', '', '', '总计', mpInterestSum + mpPrincipalSum, '']);
-    const wsMp = XLSX.utils.aoa_to_sheet(mpData);
-    wsMp['!cols'] = [8,22,14,14,14,8].map(w=>({wch:w}));
-    XLSX.utils.book_append_sheet(wb, wsMp, `${mpYear}-${String(mpMonth+1).padStart(2,'0')}月供`);
 
-    // --- Sheet 3: 收入列表 ---
-    const incomeData = [['收入名称','每月金额(¥)','到账日','类别']];
-    incomes.forEach(i => incomeData.push([i.name, Number(i.amount), i.day ? `每月${i.day}日`:'待定', i.category||'其他']));
-    const wsIncome = XLSX.utils.aoa_to_sheet(incomeData);
-    wsIncome['!cols'] = [22,14,10,10].map(w=>({wch:w}));
-    XLSX.utils.book_append_sheet(wb, wsIncome, '收入列表');
+    const html = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LoanManager — ${monthStr}账单日程</title>
+<style>
+  body { font-family: 'PingFang SC','Microsoft YaHei',sans-serif; background:#f8fafc; color:#1e293b; margin:0; padding:20px; }
+  .report-wrap { max-width: 860px; margin: 0 auto; background:#fff; border-radius:12px; box-shadow:0 4px 24px rgba(0,0,0,0.08); overflow:hidden; }
+  .report-header { background: linear-gradient(135deg,#1e3a8a,#2563eb); color:#fff; padding:28px 32px; }
+  .report-header h1 { margin:0 0 4px; font-size:1.6rem; }
+  .report-header p { margin:0; opacity:0.8; font-size:0.9rem; }
+  .summary-bar { display:flex; gap:0; border-bottom:1px solid #e2e8f0; }
+  .summary-item { flex:1; padding:16px 24px; text-align:center; border-right:1px solid #e2e8f0; }
+  .summary-item:last-child { border-right:none; }
+  .summary-item .label { font-size:0.75rem; color:#64748b; text-transform:uppercase; letter-spacing:0.05em; margin-bottom:4px; }
+  .summary-item .value { font-size:1.25rem; font-weight:800; }
+  table { width:100%; border-collapse:collapse; }
+  thead tr { background:#f1f5f9; }
+  thead th { padding:10px 14px; font-size:0.78rem; text-transform:uppercase; letter-spacing:0.05em; color:#64748b; font-weight:700; text-align:left; }
+  thead th:last-child { text-align:center; }
+  thead th:nth-child(4) { text-align:right; }
+  tbody tr { border-bottom:1px solid #f1f5f9; }
+  tbody tr:hover { filter:brightness(0.97); }
+  .footer { padding:16px 24px; font-size:0.8rem; color:#94a3b8; text-align:right; }
+  @media print { body { padding:0; background:#fff; } .report-wrap { box-shadow:none; } }
+</style>
+</head>
+<body>
+<div class="report-wrap">
+  <div class="report-header">
+    <h1>📋 ${monthStr} 账单日程</h1>
+    <p>导出时间：${new Date().toLocaleString('zh-CN')} &nbsp;|&nbsp; LoanManager</p>
+  </div>
+  <div class="summary-bar">
+    <div class="summary-item"><div class="label">本月还款合计</div><div class="value" style="color:#2563eb;">¥${totalLoan.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+    <div class="summary-item"><div class="label">本月收入</div><div class="value" style="color:#16a34a;">+¥${totalIncome.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+    <div class="summary-item"><div class="label">日常支出</div><div class="value" style="color:#7c3aed;">¥${totalExpense.toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+    <div class="summary-item"><div class="label">净结余</div><div class="value" style="color:${totalIncome-totalLoan-totalExpense>=0?'#16a34a':'#dc2626'};">${totalIncome-totalLoan-totalExpense>=0?'+':''}¥${(totalIncome-totalLoan-totalExpense).toLocaleString('zh-CN',{minimumFractionDigits:2})}</div></div>
+  </div>
+  <table>
+    <thead><tr><th>日期</th><th>项目名称</th><th>类型</th><th style="text-align:right;">金额</th><th style="text-align:center;">状态</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>
+  <div class="footer">共 ${sorted.length} 条记录 &nbsp;·&nbsp; 还款 ${sorted.filter(e=>e.type!=='income'&&e.type!=='expense').length} 笔 &nbsp;·&nbsp; 收入 ${sorted.filter(e=>e.type==='income').length} 笔</div>
+</div>
+</body></html>`;
 
-    // --- Sheet 4: 支出列表 ---
-    const expData = [['支出名称','每月金额(¥)','日期','类别']];
-    expenses.forEach(ex => expData.push([ex.name, Number(ex.amount), ex.day?`每月${ex.day}日`:'不固定', ex.category||'其他']));
-    const wsExp = XLSX.utils.aoa_to_sheet(expData);
-    wsExp['!cols'] = [22,14,10,10].map(w=>({wch:w}));
-    XLSX.utils.book_append_sheet(wb, wsExp, '日常支出');
-
-    // Download
-    const fileName = `LoanManager_${new Date().toISOString().slice(0,10)}.xlsx`;
-    XLSX.writeFile(wb, fileName);
+    // Download as HTML file
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `LoanManager_${year}年${String(month+1).padStart(2,'0')}月账单.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
 }
 
+
 // Data Processing
+
 function getEventsForMonth(year, month) {
     let events = [];
     

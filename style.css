@@ -24,51 +24,52 @@
 }
 
 /* =============================================
-   LIGHT THEME — "晨曦白"  
-   Philosophy: Zinc scale + warm white surfaces
+   LIGHT THEME — "护眼白"
+   Philosophy: Warm off-white background, deep blue primary,
+   soft text that doesn't strain eyes. NOT harsh black-on-white.
    ============================================= */
 [data-theme="light"] {
-    --bg-gradient: #f7f7f5;
-    --glass-bg: #ffffff;
-    --glass-border: #e2e2df;
-    --text-primary: #111110;
-    --text-secondary: #6f6f6c;
-    --text-muted: #9a9a97;
-    --primary-color: #18181b;
-    --primary-hover: #3f3f46;
-    --accent-color: #16a34a;
+    --bg-gradient: #f5f4f0;          /* warm off-white, not pure white */
+    --glass-bg: #fdfcfa;             /* card surface — very slightly warm */
+    --glass-border: #e0ddd8;         /* subtle warm border */
+    --text-primary: #2c2c2a;         /* dark charcoal, not harsh black */
+    --text-secondary: #5a5856;       /* medium warm gray */
+    --text-muted: #999690;           /* light warm gray */
+    --primary-color: #2563eb;        /* clear blue — not black */
+    --primary-hover: #1d4ed8;
+    --accent-color: #16a34a;         /* green for income */
     --danger-color: #dc2626;
     --warning-color: #d97706;
     --success-color: #16a34a;
-    --card-bg: #ffffff;
+    --card-bg: #fdfcfa;
 }
 
 /* Panels & containers */
 [data-theme="light"] .glass-panel {
-    box-shadow: 0 1px 4px rgba(0,0,0,0.04), 0 0 0 1px rgba(0,0,0,0.03);
-    border-color: #e2e2df;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05), 0 0 0 1px rgba(0,0,0,0.04);
+    border-color: #e0ddd8;
 }
 
 /* Sidebar */
 [data-theme="light"] .sidebar {
-    background: #f0eeec;
-    border-right-color: #e2e2df;
+    background: #eceae5;
+    border-right-color: #e0ddd8;
 }
 
 [data-theme="light"] .nav-item:hover {
-    background: rgba(0,0,0,0.05);
-    color: var(--text-primary);
+    background: rgba(37,99,235,0.07);
+    color: #2563eb;
 }
 
 [data-theme="light"] .nav-item.active {
-    background: #111110;
+    background: #2563eb;
     color: #ffffff;
 }
 
 /* Stat cards */
 [data-theme="light"] .stat-card {
-    border-color: #e2e2df;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+    border-color: #e0ddd8;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
 }
 
 [data-theme="light"] .stat-card::before {
@@ -76,13 +77,13 @@
 }
 
 [data-theme="light"] .stat-card:hover {
-    border-color: #c4c4c1;
-    background: #fafaf9;
+    border-color: #b8b5b0;
+    background: #f8f7f4;
 }
 
 /* Calendar cells */
 [data-theme="light"] .calendar-cell:hover {
-    background: rgba(0,0,0,0.03);
+    background: rgba(37,99,235,0.04);
 }
 
 [data-theme="light"] .calendar-event {
@@ -95,61 +96,69 @@
 
 /* Loans table */
 [data-theme="light"] .loans-table th {
-    background: #f7f7f5;
+    background: #f0ede8;
     color: var(--text-secondary);
 }
 
 [data-theme="light"] .loans-table tr:hover td {
-    background: #fafaf9;
+    background: #f8f7f4;
 }
 
 /* Form inputs */
 [data-theme="light"] .form-group input,
 [data-theme="light"] .form-group select {
-    background: #f7f7f5;
-    border-color: #e2e2df;
+    background: #f5f4f0;
+    border-color: #e0ddd8;
     color: var(--text-primary);
 }
 
 [data-theme="light"] .form-group input:focus,
 [data-theme="light"] .form-group select:focus {
-    border-color: #111110;
-    background: #ffffff;
+    border-color: #2563eb;
+    background: #fdfcfa;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.1);
 }
 
 /* Buttons */
 [data-theme="light"] .btn-secondary {
-    background: #ffffff;
-    border-color: #e2e2df;
-    color: #111110;
+    background: #fdfcfa;
+    border-color: #e0ddd8;
+    color: #2c2c2a;
 }
 
 [data-theme="light"] .btn-secondary:hover {
-    background: #f0eeec;
+    background: #eceae5;
 }
 
 [data-theme="light"] .icon-btn {
-    background: #ffffff;
-    border-color: #e2e2df;
+    background: #fdfcfa;
+    border-color: #e0ddd8;
+    color: #2c2c2a;
 }
 
 [data-theme="light"] .icon-btn:hover {
-    background: #f0eeec;
+    background: #eceae5;
 }
 
 /* Upcoming items */
 [data-theme="light"] .upcoming-item {
-    background: #ffffff;
-    border-color: #e2e2df;
+    background: #fdfcfa;
+    border-color: #e0ddd8;
+}
+
+/* Mobile tab bar */
+[data-theme="light"] .mobile-tab-bar {
+    background: rgba(253,252,250,0.95);
+    border-top-color: #e0ddd8;
 }
 
 /* Modal */
 [data-theme="light"] .modal-overlay {
-    background: rgba(0,0,0,0.25);
+    background: rgba(0,0,0,0.2);
 }
 
 [data-theme="light"] .modal-content {
-    box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.10);
 }
 
 /* =============================================
@@ -278,7 +287,235 @@
 }
 
 [data-theme="morandi"] .modal-content {
-    box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+    box-shadow: 0 20px 60px rgba(60,50,30,0.12);
+}
+
+/* =============================================
+   ELDER THEME — "大字清晰"
+   Philosophy: Larger fonts, strong contrast, generous spacing.
+   Blue on white — clearest for aging eyes.
+   ============================================= */
+[data-theme="elder"] {
+    --bg-gradient: #f0f4ff;           /* very light blue tint */
+    --glass-bg: #ffffff;
+    --glass-border: #c5cfe8;
+    --text-primary: #1a1a2e;          /* deep navy, not harsh black */
+    --text-secondary: #3a3a5c;
+    --text-muted: #6a6a8a;
+    --primary-color: #1a56db;         /* strong clear blue */
+    --primary-hover: #1043b5;
+    --accent-color: #0d7a4e;          /* deep green for income */
+    --danger-color: #c91010;          /* clear red */
+    --warning-color: #b45309;         /* amber */
+    --success-color: #0d7a4e;
+    --card-bg: #ffffff;
+
+    /* Larger base font for elderly */
+    font-size: 17px;
+}
+
+[data-theme="elder"] body,
+[data-theme="elder"] .main-content {
+    font-size: 1rem;  /* uses the 17px root */
+}
+
+/* Bigger everything */
+[data-theme="elder"] .stat-value {
+    font-size: 1.4rem;
+    font-weight: 800;
+}
+
+[data-theme="elder"] .stat-info h3 {
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+[data-theme="elder"] .upcoming-title {
+    font-size: 1.05rem;
+}
+
+[data-theme="elder"] .upcoming-amount {
+    font-size: 1.1rem;
+    font-weight: 800;
+}
+
+[data-theme="elder"] .upcoming-date {
+    font-size: 0.9rem;
+}
+
+[data-theme="elder"] .date-number {
+    font-size: 1.1rem;
+    font-weight: 900;
+    width: 36px;
+    height: 36px;
+}
+
+[data-theme="elder"] .calendar-event {
+    font-size: 0.82rem;
+    padding: 3px 6px;
+    font-weight: 600;
+    border-left-width: 4px;
+    border-left-style: solid;
+    background: rgba(26,86,219,0.06);
+    color: var(--text-primary);
+}
+
+[data-theme="elder"] .nav-item {
+    font-size: 1rem;
+    padding: 12px 16px;
+}
+
+[data-theme="elder"] .mobile-tab-item span {
+    font-size: 0.75rem;
+}
+
+[data-theme="elder"] .mobile-tab-item i {
+    font-size: 1.4rem;
+}
+
+/* Panels */
+[data-theme="elder"] .glass-panel {
+    box-shadow: 0 2px 12px rgba(26,86,219,0.07), 0 0 0 1px rgba(26,86,219,0.08);
+    border-color: #c5cfe8;
+}
+
+/* Sidebar */
+[data-theme="elder"] .sidebar {
+    background: #e8edf8;
+    border-right-color: #c5cfe8;
+}
+
+[data-theme="elder"] .nav-item:hover {
+    background: rgba(26,86,219,0.08);
+    color: #1a56db;
+}
+
+[data-theme="elder"] .nav-item.active {
+    background: #1a56db;
+    color: #ffffff;
+    font-weight: 700;
+}
+
+/* Stat cards */
+[data-theme="elder"] .stat-card {
+    border-color: #c5cfe8;
+    box-shadow: 0 2px 6px rgba(26,86,219,0.06);
+    border-width: 1.5px;
+}
+
+[data-theme="elder"] .stat-card::before {
+    background: none;
+}
+
+[data-theme="elder"] .stat-card:hover {
+    border-color: #1a56db;
+    background: #f5f8ff;
+}
+
+/* Calendar cell */
+[data-theme="elder"] .calendar-cell {
+    border-color: #d0d8ef;
+}
+
+[data-theme="elder"] .calendar-cell:hover {
+    background: rgba(26,86,219,0.05);
+}
+
+[data-theme="elder"] .calendar-cell.today .date-number {
+    background: #1a56db;
+    color: white;
+    font-weight: 900;
+}
+
+/* Table */
+[data-theme="elder"] .loans-table th {
+    background: #e8edf8;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+[data-theme="elder"] .loans-table td {
+    font-size: 1rem;
+    padding: 1rem 0.75rem;
+}
+
+[data-theme="elder"] .loans-table tr:hover td {
+    background: #f0f4ff;
+}
+
+/* Form inputs */
+[data-theme="elder"] .form-group input,
+[data-theme="elder"] .form-group select {
+    background: #f8faff;
+    border-color: #c5cfe8;
+    border-width: 1.5px;
+    color: var(--text-primary);
+    font-size: 1rem;
+    padding: 10px 14px;
+}
+
+[data-theme="elder"] .form-group input:focus,
+[data-theme="elder"] .form-group select:focus {
+    border-color: #1a56db;
+    box-shadow: 0 0 0 3px rgba(26,86,219,0.12);
+    background: #ffffff;
+}
+
+[data-theme="elder"] .form-group label {
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+/* Buttons */
+[data-theme="elder"] .btn-secondary {
+    background: #ffffff;
+    border-color: #c5cfe8;
+    border-width: 1.5px;
+    color: #1a1a2e;
+    font-size: 0.95rem;
+}
+
+[data-theme="elder"] .btn-secondary:hover {
+    background: #e8edf8;
+    border-color: #1a56db;
+}
+
+[data-theme="elder"] .icon-btn {
+    background: #ffffff;
+    border-color: #c5cfe8;
+    width: 36px;
+    height: 36px;
+    font-size: 1rem;
+}
+
+[data-theme="elder"] .icon-btn:hover {
+    background: #e8edf8;
+}
+
+/* Upcoming items — bigger tap area */
+[data-theme="elder"] .upcoming-item {
+    background: #ffffff;
+    border-color: #c5cfe8;
+    padding: 1rem 1.25rem;
+    border-width: 1.5px;
+}
+
+/* Mobile tab bar */
+[data-theme="elder"] .mobile-tab-bar {
+    background: rgba(255,255,255,0.97);
+    border-top: 2px solid #c5cfe8;
+    padding-top: 10px;
+}
+
+/* Modal */
+[data-theme="elder"] .modal-overlay {
+    background: rgba(0,0,0,0.3);
+}
+
+[data-theme="elder"] .modal-content {
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15);
 }
 
 * {

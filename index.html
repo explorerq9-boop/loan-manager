@@ -51,8 +51,9 @@
                 <div style="margin-top: 15px; text-align: center;">
                     <select id="theme-selector" style="width:100%;padding:6px 10px;border-radius:6px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--text-secondary);font-family:'Manrope',sans-serif;font-size:0.85rem;cursor:pointer;">
                         <option value="dark">🌙 暗夜黑 (默认)</option>
-                        <option value="light">☀️ 晨曦白</option>
+                        <option value="light">☀️ 护眼白</option>
                         <option value="morandi">🍵 莫兰迪灰</option>
+                        <option value="elder">👴 大字清晰</option>
                     </select>
                 </div>
             </div>
@@ -97,8 +98,9 @@
                     </div>
                     <select id="theme-selector-mob" style="width:100%;padding:8px 10px;border-radius:6px;border:1px solid var(--glass-border);background:var(--glass-bg);color:var(--text-secondary);font-family:'Inter',sans-serif;font-size:0.9rem;">
                         <option value="dark">🌙 暗夜黑</option>
-                        <option value="light">☀️ 晨曦白</option>
+                        <option value="light">☀️ 护眼白</option>
                         <option value="morandi">🍵 莫兰迪灰</option>
+                        <option value="elder">👴 大字清晰</option>
                     </select>
                 </div>
             </div>
@@ -557,7 +559,7 @@
         const theme = localStorage.getItem('loanManager_theme') || 'dark';
         const meta = document.getElementById('theme-color-meta');
         if (!meta) return;
-        const colors = { dark: '#0b0f19', light: '#f7f7f5', morandi: '#eeece7' };
+        const colors = { dark: '#0b0f19', light: '#f5f4f0', morandi: '#eeece7', elder: '#f0f4ff' };
         meta.setAttribute('content', colors[theme] || '#0b0f19');
       }
       document.addEventListener('DOMContentLoaded', () => {
