@@ -371,6 +371,9 @@ function setTheme(theme) {
 }
 
 function openModal(id) {
+    if (id === 'sync-modal' && typeof initSyncModal === 'function') {
+        initSyncModal();
+    }
     document.getElementById(id).classList.add('active');
 }
 
@@ -1687,3 +1690,213 @@ window.togglePaymentStatus = function(eventId) {
     const dayEvents = allEvents.filter(e => e.day === parseInt(day, 10));
     openDayDetails(parseInt(day, 10), dayEvents);
 }
+
+// ==========================================
+// Cloud Sync System (GitHub Gist)
+// ==========================================
+
+let syncConfig = {
+    pat: localStorage.getItem('loanManager_githubPat') || '',
+    gistId: localStorage.getItem('loanManager_syncGistId') || '',
+    deviceName: localStorage.getItem('loanManager_syncDeviceName') || '我的设备',
+    localUpdated: localStorage.getItem('loanManager_localUpdated') || '从未修改'
+};
+
+function getLocalDataPayload() {
+    return {
+        version: "1.0",
+        lastSavedAt: new Date().toLocaleString('zh-CN'),
+        deviceName: syncConfig.deviceName,
+        data: {
+            loans, incomes, expenses, categories, expenseCategories
+        }
+    };
+}
+
+async function discoverOrCreateGist(pat) {
+    const headers = {
+        'Accept': 'application/vnd.github.v3+json',
+        'Authorization': `token ${pat}`
+    };
+    
+    const res = await fetch('https://api.github.com/gists', { headers });
+    if (!res.ok) throw new Error('Token 无效或网络错误 (需勾选 gist 权限)');
+    const gists = await res.json();
+    const syncGist = gists.find(g => g.files['loan-manager-sync.json']);
+    
+    if (syncGist) {
+        return syncGist.id;
+    }
+    
+    const createRes = await fetch('https://api.github.com/gists', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+            description: 'LoanManager Cloud Sync Data',
+            public: false,
+            files: {
+                'loan-manager-sync.json': {
+                    content: JSON.stringify(getLocalDataPayload(), null, 2)
+                }
+            }
+        })
+    });
+    if (!createRes.ok) throw new Error('创建存档失败，请检查 Token 权限');
+    const newGist = await createRes.json();
+    return newGist.id;
+}
+
+async function initSyncModal() {
+    document.getElementById('sync-token').value = syncConfig.pat;
+    document.getElementById('sync-device-name').value = syncConfig.deviceName;
+    document.getElementById('sync-local-time').textContent = syncConfig.localUpdated;
+    
+    const cloudTimeEl = document.getElementById('sync-cloud-time');
+    const cloudDevEl = document.getElementById('sync-cloud-device');
+    cloudTimeEl.textContent = '检测中...';
+    cloudDevEl.textContent = '';
+    cloudTimeEl.style.color = 'var(--text-secondary)';
+
+    if (!syncConfig.pat) {
+        cloudTimeEl.textContent = '未配置 Token';
+        return;
+    }
+    
+    try {
+        if (!syncConfig.gistId) {
+            cloudTimeEl.textContent = '正在连接云端...';
+            syncConfig.gistId = await discoverOrCreateGist(syncConfig.pat);
+            localStorage.setItem('loanManager_syncGistId', syncConfig.gistId);
+        }
+        
+        const res = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+            headers: { 'Authorization': `token ${syncConfig.pat}` }
+        });
+        if (!res.ok) {
+            if (res.status === 404) {
+                localStorage.removeItem('loanManager_syncGistId');
+                syncConfig.gistId = '';
+                throw new Error('找不到存档，请重试');
+            }
+            throw new Error('获取云端状态失败');
+        }
+        
+        const gist = await res.json();
+        const content = gist.files['loan-manager-sync.json'].content;
+        const parsed = JSON.parse(content);
+        
+        cloudTimeEl.textContent = parsed.lastSavedAt || '未知时间';
+        cloudTimeEl.style.color = '#3b82f6';
+        cloudDevEl.textContent = `(来自: ${parsed.deviceName || '未知设备'})`;
+        
+    } catch (e) {
+        cloudTimeEl.textContent = e.message;
+        cloudTimeEl.style.color = 'var(--danger-color)';
+    }
+}
+
+// Intercept save to update local timestamp
+const _originalSaveData = saveData;
+saveData = function() {
+    _originalSaveData();
+    syncConfig.localUpdated = new Date().toLocaleString('zh-CN');
+    localStorage.setItem('loanManager_localUpdated', syncConfig.localUpdated);
+};
+
+document.getElementById('btn-sync-push')?.addEventListener('click', async () => {
+    const pat = document.getElementById('sync-token').value.trim();
+    const dev = document.getElementById('sync-device-name').value.trim();
+    if (!pat) return alert('请输入 GitHub PAT');
+    if (!dev) return alert('请输入设备名称');
+    
+    syncConfig.pat = pat;
+    syncConfig.deviceName = dev;
+    localStorage.setItem('loanManager_githubPat', pat);
+    localStorage.setItem('loanManager_syncDeviceName', dev);
+    
+    const btn = document.getElementById('btn-sync-push');
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 保存中...';
+    btn.disabled = true;
+    
+    try {
+        if (!syncConfig.gistId) {
+            syncConfig.gistId = await discoverOrCreateGist(pat);
+            localStorage.setItem('loanManager_syncGistId', syncConfig.gistId);
+        }
+        
+        const payload = getLocalDataPayload();
+        const res = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+            method: 'PATCH',
+            headers: {
+                'Accept': 'application/vnd.github.v3+json',
+                'Authorization': `token ${pat}`
+            },
+            body: JSON.stringify({
+                files: {
+                    'loan-manager-sync.json': {
+                        content: JSON.stringify(payload, null, 2)
+                    }
+                }
+            })
+        });
+        
+        if (!res.ok) throw new Error('保存失败，请检查 Token');
+        
+        alert('✅ 成功：本机进度已覆盖云端！');
+        initSyncModal();
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+    }
+});
+
+document.getElementById('btn-sync-pull')?.addEventListener('click', async () => {
+    const pat = document.getElementById('sync-token').value.trim();
+    if (!pat) return alert('请输入 GitHub PAT');
+    
+    if (!confirm('确定要用云端存档覆盖本机数据吗？本机未保存的修改将会丢失！')) return;
+
+    const btn = document.getElementById('btn-sync-pull');
+    const origHtml = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 读取中...';
+    btn.disabled = true;
+    
+    try {
+        if (!syncConfig.gistId) {
+            syncConfig.gistId = await discoverOrCreateGist(pat);
+            localStorage.setItem('loanManager_syncGistId', syncConfig.gistId);
+        }
+        
+        const res = await fetch(`https://api.github.com/gists/${syncConfig.gistId}`, {
+            headers: { 'Authorization': `token ${pat}` }
+        });
+        if (!res.ok) throw new Error('拉取失败，请检查 Token');
+        
+        const gist = await res.json();
+        const content = gist.files['loan-manager-sync.json'].content;
+        const parsed = JSON.parse(content);
+        
+        if (parsed && parsed.data) {
+            loans = parsed.data.loans || [];
+            incomes = parsed.data.incomes || [];
+            expenses = parsed.data.expenses || [];
+            categories = parsed.data.categories || ['A','B','C','D','E'];
+            expenseCategories = parsed.data.expenseCategories || [];
+            
+            _originalSaveData(); 
+            
+            alert('✅ 成功：云端数据已读取！页面将刷新。');
+            window.location.reload(); 
+        } else {
+            throw new Error('云端存档数据格式错误');
+        }
+    } catch (e) {
+        alert(e.message);
+    } finally {
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+    }
+});
