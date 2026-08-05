@@ -1454,27 +1454,43 @@ h1, h2, h3, h4, h5, h6 {
     }
 
     .calendar-cell {
-        min-height: 70px;
-        padding: 3px 2px; /* tighter padding */
+        min-height: 65px;
+        padding: 4px 2px; 
+        display: flex;
+        flex-direction: column;
+        align-items: center;
     }
 
     .date-number {
-        font-size: 0.85rem;
+        font-size: 0.9rem;
         width: 24px;
         height: 24px;
         font-weight: 700;
-        margin-bottom: 3px;
+        margin-bottom: 4px;
+    }
+
+    .events-container {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
     }
 
     .calendar-event {
-        font-size: 0.6rem; /* tiny font to fit narrow columns */
-        padding: 1px 2px;
-        margin-bottom: 2px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis; /* Use ellipsis for events too */
-        max-width: 100%;
-        border-left-width: 2px;
+        font-size: 0 !important; /* Hide text completely */
+        color: transparent;
+        height: 4px;
+        width: 24px; /* match date-number width */
+        padding: 0;
+        margin: 0;
+        border: none !important;
+        border-radius: 2px;
+        background-color: currentColor; /* Use the text color from app.js as background */
+    }
+    
+    .calendar-event.income {
+        color: var(--success-color); /* Provide a color for income since it relies on CSS class */
     }
 
     /* ---- Tables (horizontal scroll) ---- */
