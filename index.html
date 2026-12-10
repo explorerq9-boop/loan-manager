@@ -92,9 +92,9 @@
             <div class="modal-content glass-panel" style="max-width:340px;padding:1.5rem;border-radius:16px;position:relative;bottom:auto;">
                 <h3 style="margin-bottom:1rem;font-size:1rem;">更多操作</h3>
                 <div style="display:flex;flex-direction:column;gap:10px;">
-                    <button onclick="openModal('loan-modal');document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-loan"><i class="fa-solid fa-plus"></i> 记一笔新贷款</button>
-                    <button onclick="openModal('income-modal');document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-income"><i class="fa-solid fa-plus"></i> 记一笔新收入</button>
-                    <button onclick="openModal('expense-modal');document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-expense"><i class="fa-solid fa-plus"></i> 记一笔新支出</button>
+                    <button onclick="openNewLoan();document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-loan"><i class="fa-solid fa-plus"></i> 记一笔新贷款</button>
+                    <button onclick="openNewIncome();document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-income"><i class="fa-solid fa-plus"></i> 记一笔新收入</button>
+                    <button onclick="openNewExpense();document.getElementById('mobile-more-menu').classList.remove('active')" class="btn-primary btn-expense"><i class="fa-solid fa-plus"></i> 记一笔新支出</button>
                     <div style="border-top:1px solid var(--glass-border);padding-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
                         <button id="export-btn-mob" class="btn-secondary btn-small" style="flex:1"><i class="fa-solid fa-download"></i> 备份</button>
                         <button id="import-btn-mob" class="btn-secondary btn-small" style="flex:1"><i class="fa-solid fa-upload"></i> 恢复</button>

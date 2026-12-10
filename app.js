@@ -8,6 +8,12 @@ let currentYear = currentDate.getFullYear();
 let cashflowChart = null;
 // To track paid status, we can store it in local storage as a map: "loanId_YYYY-MM-DD" -> true
 let paidStatuses = JSON.parse(localStorage.getItem('loanManager_paidStatuses')) || {};
+// Repayments on or before this date count as paid unless the user marked them otherwise
+const DEFAULT_PAID_CUTOFF = '2026-07-01';
+
+function isEventPaid(eventId, dateKey) {
+    return paidStatuses[eventId] !== undefined ? paidStatuses[eventId] : (dateKey <= DEFAULT_PAID_CUTOFF);
+}
 
 // Initialize
 document.addEventListener('DOMContentLoaded', () => {
@@ -28,112 +34,6 @@ function loadData() {
             if (!l.category) l.category = 'A';
         });
 
-        // 自动注入“信用社”数据（如果还没加的话）
-        if (!loans.find(l => l.name === '信用社')) {
-            loans.push({
-                id: generateId(), type: 'interest_only', name: '信用社', principal: 420000, rate: 4.65, interest: 1667, day: 21, maturity: '2027-07-24', bank: '未填写'
-            });
-        }
-        
-        // 自动注入建行(华天)
-        if (!loans.find(l => l.name === '建设银行（华天）')) {
-            loans.push({
-                id: generateId(), type: 'amortized', name: '建设银行（华天）', principal: 117000, rate: '', interest: 2090, day: 1, maturity: '2031-07-01', bank: '未填写'
-            });
-        }
-        
-        // 自动注入农行
-        if (!loans.find(l => l.name === '农行信用贷')) {
-            loans.push({
-                id: generateId(), type: 'interest_only', name: '农行信用贷', principal: 200000, rate: '', interest: 560, day: 21, maturity: '2026-10-22', bank: '未填写'
-            });
-        }
-        
-        // 自动注入北部湾
-        if (!loans.find(l => l.name === '北部湾(房抵)')) {
-            loans.push({
-                id: generateId(), type: 'interest_only', name: '北部湾(房抵)', principal: 800000, rate: 4.5, interest: 3100, day: 10, maturity: '2027-08-30', bank: '未填写'
-            });
-        }
-        
-        // 自动注入北部湾(20万)
-        if (!loans.find(l => l.name === '北部湾(20万)')) {
-            loans.push({
-                id: generateId(), type: 'interest_only', name: '北部湾(20万)', principal: 200000, rate: '', interest: 1000, day: 10, maturity: '2026-11-28', bank: '未填写'
-            });
-        }
-        
-        // 自动注入桂林银行房贷
-        if (!loans.find(l => l.name === '桂林银行(房贷)')) {
-            loans.push({
-                id: generateId(), type: 'amortized', name: '桂林银行(房贷)', principal: 945606, rate: 3.2, interest: 8058.44, day: 20, maturity: '2038-03-07', bank: '尾号8869'
-            });
-        }
-        
-        // 自动注入桂林银行信用贷
-        if (!loans.find(l => l.name === '桂林银行(信用贷)')) {
-            loans.push({
-                id: generateId(), type: 'interest_only', name: '桂林银行(信用贷)', principal: 200000, rate: '', interest: 1000, day: 20, maturity: '2028-11-11', bank: '未填写'
-            });
-        }
-        
-        // 自动注入李洛辰帮贷
-        if (!loans.find(l => l.name === '李洛辰帮贷')) {
-            loans.push({
-                id: generateId(), type: 'interest_only', name: '李洛辰帮贷', principal: 230000, rate: '', interest: 0, day: null, maturity: '', bank: '未填写', category: 'D'
-            });
-        }
-
-        // 自动注入漓江100万 (B)
-        if (!loans.find(l => l.name === '漓江银行(100万)')) {
-            loans.push({ id: generateId(), category: 'B', type: 'interest_only', name: '漓江银行(100万)', principal: 1000000, rate: '', interest: 3800, day: 15, maturity: '', bank: '未填写' });
-        }
-        
-        // 自动注入信用社115万 (B)
-        if (!loans.find(l => l.name === '信用社(115万)')) {
-            loans.push({ id: generateId(), category: 'B', type: 'interest_only', name: '信用社(115万)', principal: 1150000, rate: '', interest: 3100, day: 15, maturity: '', bank: '未填写' });
-        }
-        
-        // 自动注入招商银行 (B)
-        if (!loans.find(l => l.name === '招商银行')) {
-            loans.push({ id: generateId(), category: 'B', type: 'interest_only', name: '招商银行', principal: 128000, rate: '', interest: 300, day: 15, maturity: '', bank: '未填写' });
-        }
-        
-        // 自动注入欠亲戚 (E)
-        if (!loans.find(l => l.name === '欠亲戚')) {
-            loans.push({ id: generateId(), category: 'E', type: 'interest_only', name: '欠亲戚', principal: 150000, rate: '', interest: 0, day: null, maturity: '', bank: '未填写' });
-        }
-        
-        // 自动注入华夏银行房贷 (C)
-        if (!loans.find(l => l.name === '华夏银行(房贷)')) {
-            loans.push({ id: generateId(), category: 'C', type: 'amortized', name: '华夏银行(房贷)', principal: 990393.75, rate: 3.2, interest: 4831.75, day: 20, maturity: '2051-04-02', bank: '尾号0665' });
-        }
-        
-        // 自动注入华夏银行易达金 (C)
-        if (!loans.find(l => l.name === '华夏银行(易达金)')) {
-            loans.push({ id: generateId(), category: 'C', type: 'amortized', name: '华夏银行(易达金)', principal: 13700.01, rate: '', interest: 2283.33, day: 16, maturity: '2026-12-26', bank: '未填写' });
-        }
-        
-        // 自动注入光大银行光速贷 (C)
-        if (!loans.find(l => l.name === '光大银行(光速贷)')) {
-            loans.push({ id: generateId(), category: 'C', type: 'interest_only', name: '光大银行(光速贷)', principal: 46000, rate: 4.1, interest: 241.50, day: 8, maturity: '2027-11-09', bank: '未填写' });
-        }
-        
-        // 自动注入光大银行光速贷2.3万 (C)
-        if (!loans.find(l => l.name === '光大银行(光速贷2.3万)')) {
-            loans.push({ id: generateId(), category: 'C', type: 'amortized', name: '光大银行(光速贷2.3万)', principal: 9716.57, rate: 4.77, interest: 1966.55, day: 11, maturity: '2026-11-11', bank: '未填写' });
-        }
-        
-        // 强制更新已有数据中的 B 类贷款日期和华夏易达金
-        loans.forEach(l => {
-            if (['漓江银行(100万)', '信用社(115万)', '招商银行'].includes(l.name) && l.day === null) {
-                l.day = 15;
-            }
-            if (l.name === '华夏银行(易达金)' && l.day === null) {
-                l.day = 16;
-            }
-        });
-        
         // 先把收入和支出数据加载好，防止后面 saveData() 把它们清空
         const savedIncomesPre = localStorage.getItem('loanManager_incomes');
         let parsedIncomesPre = savedIncomesPre ? JSON.parse(savedIncomesPre) : [];
@@ -293,43 +193,20 @@ function setupEventListeners() {
     const excelBtnMob = document.getElementById('excel-export-btn-mob');
     if (excelBtnMob) excelBtnMob.addEventListener('click', exportToExcel);
 
-    const addLoanBtn = document.getElementById('add-loan-btn');
-    const addIncomeBtn = document.getElementById('add-income-btn');
-    if (addLoanBtn) {
-        addLoanBtn.addEventListener('click', () => {
-            document.getElementById('loan-form').reset();
-            document.getElementById('loan-id').value = '';
-            document.getElementById('modal-title').innerText = '添加新贷款';
-            openModal('loan-modal');
-        });
-    }
-    
-    if (addIncomeBtn) {
-        addIncomeBtn.addEventListener('click', () => {
-            document.getElementById('income-form').reset();
-            document.getElementById('income-id').value = '';
-            document.getElementById('income-modal-title').innerText = '添加新收入';
-            openModal('income-modal');
-        });
-    }
-
-    const addExpenseBtn = document.getElementById('add-expense-btn');
-    if (addExpenseBtn) {
-        addExpenseBtn.addEventListener('click', () => {
-            document.getElementById('expense-form').reset();
-            document.getElementById('expense-id').value = '';
-            document.getElementById('expense-modal-title').innerText = '添加日常支出';
-            openModal('expense-modal');
-        });
-    }
+    document.getElementById('add-loan-btn')?.addEventListener('click', openNewLoan);
+    document.getElementById('add-income-btn')?.addEventListener('click', openNewIncome);
+    document.getElementById('add-expense-btn')?.addEventListener('click', openNewExpense);
 
     document.querySelectorAll('.close-modal').forEach(btn => {
         btn.addEventListener('click', () => {
-            closeModal('loan-modal');
-            closeModal('day-modal');
-            closeModal('income-modal');
-            closeModal('expense-modal');
+            const overlay = btn.closest('.modal-overlay');
+            if (overlay) overlay.classList.remove('active');
         });
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+        }
     });
 
     // Form Submit
@@ -368,6 +245,37 @@ function setTheme(theme) {
         document.body.setAttribute('data-theme', theme);
     }
     localStorage.setItem('loanManager_theme', theme);
+}
+
+function openNewLoan() {
+    document.getElementById('loan-form').reset();
+    document.getElementById('loan-id').value = '';
+    document.getElementById('modal-title').innerText = '添加新贷款';
+    openModal('loan-modal');
+}
+
+function openNewIncome() {
+    document.getElementById('income-form').reset();
+    document.getElementById('income-id').value = '';
+    document.getElementById('income-modal-title').innerText = '添加新收入';
+    openModal('income-modal');
+}
+
+function openNewExpense() {
+    document.getElementById('expense-form').reset();
+    document.getElementById('expense-id').value = '';
+    document.getElementById('expense-modal-title').innerText = '添加日常支出';
+    openModal('expense-modal');
+}
+
+// Set a <select> value, adding the option first if it isn't in the list (e.g. old category "主业")
+function setSelectValue(id, value) {
+    const sel = document.getElementById(id);
+    if (!sel || !value) return;
+    if (![...sel.options].some(o => o.value === value)) {
+        sel.add(new Option(value, value));
+    }
+    sel.value = value;
 }
 
 function openModal(id) {
@@ -719,7 +627,7 @@ function getEventsForMonth(year, month) {
                     amount: Number(loan.interest),
                     day: payDay,
                     dateKey: dateKey,
-                    isPaid: paidStatuses[eventId] !== undefined ? paidStatuses[eventId] : (dateKey <= '2026-07-01'),
+                    isPaid: isEventPaid(eventId, dateKey),
                     bank: loan.bank,
                     color: getCategoryColor(loan.category)
                 });
@@ -739,17 +647,21 @@ function getEventsForMonth(year, month) {
                 amount: Number(loan.principal),
                 day: maturityDay,
                 dateKey: dateKey,
-                isPaid: paidStatuses[eventId] !== undefined ? paidStatuses[eventId] : (dateKey <= '2026-07-01'),
+                isPaid: isEventPaid(eventId, dateKey),
                 bank: loan.bank,
                 color: getCategoryColor(loan.category)
             });
         }
     });
 
+    const monthDays = new Date(year, month + 1, 0).getDate();
+    const clampDay = d => Math.min(parseInt(d, 10), monthDays);
+
     // Add Income events
     incomes.forEach(inc => {
         if (inc.day) {
-            const dateKey = `${year}-${String(month+1).padStart(2, '0')}-${String(inc.day).padStart(2, '0')}`;
+            const day = clampDay(inc.day);
+            const dateKey = `${year}-${String(month+1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
             const eventId = `inc_${inc.id}_${dateKey}`;
             events.push({
                 id: eventId,
@@ -757,7 +669,7 @@ function getEventsForMonth(year, month) {
                 type: 'income',
                 title: `[收入] ${inc.name}`,
                 amount: Number(inc.amount),
-                day: inc.day,
+                day,
                 dateKey: dateKey,
                 isPaid: false,
                 bank: inc.category || '未分类',
@@ -770,11 +682,12 @@ function getEventsForMonth(year, month) {
     const today = new Date();
     expenses.forEach(exp => {
         if (exp.day) {
-            const dateKey = `${year}-${String(month+1).padStart(2,'0')}-${String(exp.day).padStart(2,'0')}`;
+            const day = clampDay(exp.day);
+            const dateKey = `${year}-${String(month+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
             const eventId = `exp_${exp.id}_${dateKey}`;
             // Auto-deduct: considered "paid" if we're past that day in the current/past month
             const isPastMonth = (year < today.getFullYear()) || (year === today.getFullYear() && month < today.getMonth());
-            const isPastDay = (year === today.getFullYear() && month === today.getMonth() && exp.day <= today.getDate());
+            const isPastDay = (year === today.getFullYear() && month === today.getMonth() && day <= today.getDate());
             const autoDeducted = isPastMonth || isPastDay;
             events.push({
                 id: eventId,
@@ -782,7 +695,7 @@ function getEventsForMonth(year, month) {
                 type: 'expense',
                 title: `[支出] ${exp.name}`,
                 amount: Number(exp.amount),
-                day: exp.day,
+                day,
                 dateKey,
                 isPaid: autoDeducted,
                 bank: exp.category || '其他',
@@ -799,6 +712,7 @@ function renderApp() {
     renderDashboard();
     renderLoansList();
     renderIncomesList();
+    renderExpensesList();
 }
 
 function changeMonth(delta) {
@@ -1264,7 +1178,7 @@ window.editExpense = function(id) {
     document.getElementById('expense-name').value = exp.name;
     document.getElementById('expense-amount').value = exp.amount;
     document.getElementById('expense-day').value = exp.day || '';
-    document.getElementById('expense-category').value = exp.category || '其他';
+    setSelectValue('expense-category', exp.category || '其他');
     document.getElementById('expense-modal-title').innerText = '编辑日常支出';
     openModal('expense-modal');
 }
@@ -1668,7 +1582,7 @@ window.editIncome = function(id) {
     document.getElementById('income-name').value = inc.name;
     document.getElementById('income-amount').value = inc.amount;
     document.getElementById('income-day').value = inc.day || '';
-    document.getElementById('income-category').value = inc.category || '';
+    setSelectValue('income-category', inc.category || '其他');
 
     document.getElementById('income-modal-title').innerText = '编辑收入信息';
     openModal('income-modal');
@@ -1683,11 +1597,8 @@ window.deleteIncome = function(id) {
 }
 
 window.togglePaymentStatus = function(eventId) {
-    if (paidStatuses[eventId]) {
-        delete paidStatuses[eventId];
-    } else {
-        paidStatuses[eventId] = true;
-    }
+    const dateKey = eventId.split('_').pop();
+    paidStatuses[eventId] = !isEventPaid(eventId, dateKey);
     saveData();
     
     // Re-render
