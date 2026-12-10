@@ -5,12 +5,20 @@
 //   A new deploy is picked up on the next visit without bumping any version.
 // - Everything else on this origin (icons, vendor libraries): cache first.
 // - Requests to other origins are not handled (e.g. the GitHub Gist sync API).
-const CACHE_NAME = 'loan-manager-v22';
+const CACHE_NAME = 'loan-manager-v24';
 const PRECACHE = [
   './',
   './index.html',
   './style.css',
-  './app.js',
+  './js/utils.js',
+  './js/store.js',
+  './js/schedule.js',
+  './js/ui.js',
+  './js/dashboard.js',
+  './js/records.js',
+  './js/report.js',
+  './js/sync.js',
+  './js/main.js',
   './manifest.json',
   './icon-512.png',
   './icon-192.png',
