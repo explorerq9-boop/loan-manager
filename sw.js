@@ -5,7 +5,7 @@
 //   A new deploy is picked up on the next visit without bumping any version.
 // - Everything else on this origin (icons, vendor libraries): cache first.
 // - Requests to other origins are not handled (e.g. the GitHub Gist sync API).
-const CACHE_NAME = 'loan-manager-v24';
+const CACHE_NAME = 'loan-manager-v25';
 const PRECACHE = [
   './',
   './index.html',
@@ -28,7 +28,7 @@ const PRECACHE = [
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(PRECACHE))
+      .then(cache => cache.addAll(PRECACHE.map(url => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -48,7 +48,8 @@ function isAppShell(url) {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetch(request);
+    // Revalidate with the server, so a deploy never mixes new files with old ones from the HTTP cache
+    const response = await fetch(request, { cache: 'no-cache' });
     if (response && response.ok) cache.put(request, response.clone());
     return response;
   } catch (err) {

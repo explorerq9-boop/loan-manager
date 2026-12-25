@@ -62,20 +62,21 @@ function monthsUntil(dateStr) {
 }
 
 function durationText(months) {
-    if (months < 0) return '已到期';
-    if (months === 0) return '本月到期';
     if (months < 12) return `还有 ${months} 个月`;
     const y = Math.floor(months / 12), m = months % 12;
     return `还有 ${y} 年${m ? ` ${m} 个月` : ''}`;
 }
 
-// ================= Loans =================
-
-function loanRemaining(loan) {
-    if (loan.isSettled) return 0;
-    const r = loan.remaining;
-    return r !== undefined && r !== null && r !== '' ? Number(r) : Number(loan.principal) || 0;
+// Countdown to a maturity date: exact days when close, months / years when far off
+function maturityPill(dateStr) {
+    const days = daysUntil(dateStr);
+    const months = monthsUntil(dateStr);
+    if (days < 0) return `<span class="pill pill-muted" title="已过到期日，如果已经还清，可以标记结清">已到期</span>`;
+    const text = days === 0 ? '今天到期' : days <= 90 ? `还有 ${days} 天` : durationText(months);
+    return `<span class="pill ${days <= 90 ? 'pill-danger' : months <= 12 ? 'pill-warning' : ''}">${text}</span>`;
 }
+
+// ================= Loans =================
 
 function isLoanActiveNow(loan) {
     if (loan.isSettled) return false;
@@ -88,7 +89,6 @@ function loanCardHtml(loan, archived = false) {
     const remaining = loanRemaining(loan);
     const principal = Number(loan.principal) || 0;
     const paidRatio = principal > 0 && !archived ? Math.max(0, Math.min(1, 1 - remaining / principal)) : 0;
-    const months = loan.maturity ? monthsUntil(loan.maturity) : null;
     const typeText = loan.type === 'amortized' ? '等额 / 分期' : '先息后本';
     const monthlyLabel = loan.type === 'amortized' ? '月供' : '月息';
     const bank = loan.bank && loan.bank !== '未填写' ? loan.bank : '';
@@ -111,7 +111,7 @@ function loanCardHtml(loan, archived = false) {
 
     let status = '';
     if (archived) status = `<span class="pill pill-success">${icon('check')}结清于 ${escapeHtml(loan.settledDate || '未知')}</span>`;
-    else if (months !== null) status = `<span class="pill ${months < 0 ? 'pill-muted' : months <= 3 ? 'pill-danger' : months <= 12 ? 'pill-warning' : ''}" ${months < 0 ? 'title="已过到期日，如果已经还清，可点右上角的握手图标标记结清"' : ''}>${durationText(months)}</span>`;
+    else if (loan.maturity) status = maturityPill(loan.maturity);
 
     return `
     <article class="record${archived ? ' archived' : ''}" data-id="${escapeHtml(loan.id)}" style="--accent:${color}">
@@ -172,6 +172,7 @@ function renderLoans() {
     document.getElementById('stat-loans-due12').innerHTML = moneyHtml(due12.reduce((s, e) => s + e.amount, 0));
     document.getElementById('stat-loans-due12-sub').textContent = due12.length ? `${due12.length} 笔，最近 ${due12[0].dateKey}` : '暂无';
 
+    renderMaturityOverview();
     renderMonthlyPaymentPanel();
     renderLoanFilter(active);
 
@@ -189,6 +190,72 @@ function renderLoans() {
     archiveBox.hidden = archived.length === 0;
     document.getElementById('archived-count').textContent = archived.length;
     document.getElementById('archived-loans-list').innerHTML = archived.map(l => loanCardHtml(l, true)).join('');
+}
+
+// ---------- Maturity overview (which loan falls due on which date) ----------
+
+function maturityRowHtml(item, isOverdue) {
+    const { loan, date } = item;
+    let amount, note, pill;
+    if (item.isInstalment) {
+        amount = '<span class="muted">无需还本</span>';
+        note = `分期最后一期 · 月供 ${formatMoney(loan.interest)}`;
+    } else {
+        amount = moneyHtml(item.lumpSum);
+        note = item.isPaid ? '先息后本 · 本金已还' : '先息后本 · 到期一次还本';
+    }
+    if (!isOverdue) pill = maturityPill(item.dateKey);
+    else if (item.isInstalment || item.isPaid) pill = '<span class="pill pill-muted">已到期</span>';
+    else pill = `<span class="pill pill-danger">已过期 ${-item.days} 天</span>`;
+
+    return `
+        <li class="due-row${item.isPaid ? ' paid' : ''}" data-id="${escapeHtml(loan.id)}">
+            <div class="due-date"><strong>${date.getMonth() + 1}月${date.getDate()}日</strong><span>${isOverdue ? `${date.getFullYear()}年` : WEEKDAYS[date.getDay()]}</span></div>
+            <div class="due-main">
+                <div class="due-name"><span class="badge" style="--badge:${getCategoryColor(loan.category)}">${escapeHtml(loan.category || 'A')}</span><span>${escapeHtml(loan.name)}</span></div>
+                <div class="due-note">${escapeHtml(note)}</div>
+            </div>
+            <div class="due-side">
+                <div class="due-amount">${amount}</div>
+                ${pill}
+            </div>
+            ${isOverdue ? '<button class="btn btn-ghost btn-sm due-action" data-action="settle">标记结清</button>' : ''}
+        </li>`;
+}
+
+function renderMaturityOverview() {
+    const { overdue, upcoming, years, undated } = getMaturityOverview();
+    const card = document.getElementById('maturity-card');
+    card.hidden = !overdue.length && !upcoming.length && !undated.length;
+
+    const sum = items => items.reduce((s, i) => s + (i.isPaid ? 0 : i.lumpSum), 0);
+    const next = upcoming[0];
+    document.getElementById('maturity-summary').textContent = next
+        ? `最近一笔：${next.date.getFullYear()}年${next.date.getMonth() + 1}月${next.date.getDate()}日 ${next.loan.name}`
+        : '';
+
+    const group = (title, items, isOverdue) => `
+        <section class="due-group${isOverdue ? ' is-overdue' : ''}">
+            <h3 class="due-head"><span>${title}</span><span class="due-total">${items.length} 笔${sum(items) > 0 ? ` · 需还本 ${escapeHtml(formatMoney(sum(items)))}` : ''}</span></h3>
+            <ul class="due-list">${items.map(i => maturityRowHtml(i, isOverdue)).join('')}</ul>
+        </section>`;
+
+    let html = '';
+    if (overdue.length) html += group('已过到期日，还没结清', overdue, true);
+    html += years.map(y => group(`${y.year}年`, y.items, false)).join('');
+    if (undated.length) html += `
+        <section class="due-group">
+            <h3 class="due-head"><span>没填到期日</span><span class="due-total">${undated.length} 笔 · 点名称补填</span></h3>
+            <div class="due-undated">${undated.map(({ loan }) => `
+                <span data-id="${escapeHtml(loan.id)}"><button class="chip" data-action="edit"><span class="badge" style="--badge:${getCategoryColor(loan.category)}">${escapeHtml(loan.category || 'A')}</span>${escapeHtml(loan.name)}<span class="chip-count">${formatCompact(loanRemaining(loan))}</span></button></span>`).join('')}
+            </div>
+        </section>`;
+    document.getElementById('maturity-list').innerHTML = html;
+}
+
+function showMaturityOverview() {
+    showView('loans');
+    document.getElementById('maturity-card').scrollIntoView({ block: 'start' });
 }
 
 function renderMonthlyPaymentPanel() {
@@ -482,6 +549,7 @@ function setupRecords() {
     };
     onCardAction('loans-list', loanHandlers);
     onCardAction('archived-loans-list', loanHandlers);
+    onCardAction('maturity-list', loanHandlers);
     onCardAction('incomes-list', {
         edit: id => openIncomeForm(incomes.find(i => i.id === id)),
         delete: id => removeWithUndo(() => incomes, id, i => i.name)

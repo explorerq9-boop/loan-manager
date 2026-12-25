@@ -70,22 +70,35 @@ function renderStats(events) {
 
 // ---------- Upcoming principal alert ----------
 
+// Always shows something as long as a loan has a maturity date: past-due loans first,
+// then principal due within 6 months, otherwise just the next loan to mature.
 function renderPrincipalAlert() {
     const box = document.getElementById('principal-alert');
     const items = getUpcomingPrincipal(6);
-    if (!items.length) {
+    const { overdue, upcoming } = getMaturityOverview();
+    const pastDue = overdue.filter(i => i.lumpSum > 0 && !i.isPaid);
+    if (!items.length && !pastDue.length && !upcoming.length) {
         box.innerHTML = '';
         return;
     }
-    const total = items.reduce((sum, e) => sum + e.amount, 0);
-    const soonest = daysUntil(items[0].dateKey);
-    const urgent = soonest <= 30;
+
+    const titles = [];
+    if (pastDue.length) titles.push(`${pastDue.length} 笔贷款已过到期日还没结清，本金共 ${formatMoney(pastDue.reduce((sum, i) => sum + i.lumpSum, 0))}`);
+    if (items.length) titles.push(`未来 6 个月有 ${items.length} 笔到期还本，共 ${formatMoney(items.reduce((sum, e) => sum + e.amount, 0))}`);
+    if (!items.length && upcoming.length) {
+        const next = upcoming.find(i => i.lumpSum > 0 && !i.isPaid) || upcoming[0];
+        const amount = next.lumpSum > 0 ? `，需还本 ${formatMoney(next.lumpSum)}` : '';
+        titles.push(`下一笔${next.lumpSum > 0 ? '到期还本' : '到期'}：${next.date.getFullYear()}年${next.date.getMonth() + 1}月${next.date.getDate()}日 ${next.loan.name}${amount}`);
+    }
+
+    const urgent = pastDue.length > 0 || (items.length > 0 && daysUntil(items[0].dateKey) <= 30);
+    const tone = urgent ? 'alert-danger' : items.length ? 'alert-warning' : 'alert-info';
     box.innerHTML = `
-        <div class="alert ${urgent ? 'alert-danger' : 'alert-warning'}">
+        <div class="alert ${tone}">
             <div class="alert-icon">${icon(urgent ? 'triangle-exclamation' : 'hourglass-half')}</div>
             <div class="alert-body">
-                <div class="alert-title">未来 6 个月有 ${items.length} 笔到期还本，共 ${escapeHtml(formatMoney(total))}</div>
-                <ul class="alert-list">
+                ${titles.map(t => `<div class="alert-title">${escapeHtml(t)}</div>`).join('')}
+                ${items.length ? `<ul class="alert-list">
                     ${items.map(e => {
                         const days = daysUntil(e.dateKey);
                         const [y, m, d] = e.dateKey.split('-');
@@ -94,9 +107,11 @@ function renderPrincipalAlert() {
                             <span class="pill ${days <= 30 ? 'pill-danger' : ''}">${days === 0 ? '今天' : `还有 ${days} 天`}</span>
                             <strong>${escapeHtml(formatMoney(e.amount))}</strong></li>`;
                     }).join('')}
-                </ul>
+                </ul>` : ''}
+                <button class="link-btn alert-more" id="alert-maturity-link">查看全部贷款到期日</button>
             </div>
         </div>`;
+    document.getElementById('alert-maturity-link').addEventListener('click', showMaturityOverview);
     box.querySelectorAll('[data-goto]').forEach(btn => btn.addEventListener('click', () => {
         const [y, m] = btn.dataset.goto.split('-').map(Number);
         currentYear = y;

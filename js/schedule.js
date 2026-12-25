@@ -22,6 +22,13 @@ function loanEndDate(loan) {
     return null;
 }
 
+// Principal still owed; falls back to the original principal if never filled in
+function loanRemaining(loan) {
+    if (loan.isSettled) return 0;
+    const r = loan.remaining;
+    return r !== undefined && r !== null && r !== '' ? Number(r) || 0 : Number(loan.principal) || 0;
+}
+
 function compareMonth(y1, m1, y2, m2) {
     return y1 === y2 ? m1 - m2 : y1 - y2;
 }
@@ -65,7 +72,7 @@ function getEventsForMonth(year, month) {
             });
         }
 
-        // Interest-only loans repay the principal in the maturity month (not when settled early)
+        // Interest-only loans repay what is left of the principal in the maturity month (not when settled early)
         if (loan.type !== 'amortized' && loan.maturity && !loan.isSettled && isEndMonth) {
             const day = end.getDate();
             const dateKey = keyFor(day);
@@ -75,7 +82,7 @@ function getEventsForMonth(year, month) {
                 id,
                 type: 'principal',
                 label: '还本',
-                amount: Number(loan.principal) || 0,
+                amount: loanRemaining(loan),
                 day,
                 dateKey,
                 isPaid: isEventPaid(id, dateKey)
@@ -170,6 +177,39 @@ function getUpcomingPrincipal(months) {
             .forEach(e => items.push(e));
     }
     return items;
+}
+
+// Every unsettled loan by maturity date: past due, upcoming grouped by year, and undated.
+// `lumpSum` is what must be repaid in one go on that day (0 for instalment loans).
+function getMaturityOverview() {
+    const overdue = [], upcoming = [], undated = [];
+    loans.filter(l => !l.isSettled).forEach(loan => {
+        const date = parseLocalDate(loan.maturity);
+        if (!date) return undated.push({ loan });
+        const dateKey = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+        const isInstalment = loan.type === 'amortized';
+        const item = {
+            loan,
+            date,
+            dateKey,
+            days: daysUntil(dateKey),
+            isInstalment,
+            lumpSum: isInstalment ? 0 : loanRemaining(loan),
+            isPaid: !isInstalment && isEventPaid(`prin_${loan.id}_${dateKey}`, dateKey)
+        };
+        (item.days < 0 ? overdue : upcoming).push(item);
+    });
+    const byDate = (a, b) => a.date - b.date;
+    overdue.sort(byDate);
+    upcoming.sort(byDate);
+
+    const years = [];
+    upcoming.forEach(item => {
+        const year = item.date.getFullYear();
+        if (years.at(-1)?.year !== year) years.push({ year, items: [] });
+        years.at(-1).items.push(item);
+    });
+    return { overdue, upcoming, years, undated };
 }
 
 function daysUntil(dateKey) {
